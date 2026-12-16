@@ -4,7 +4,9 @@
 Usage: comment_check.py [--base REF] [--json] [--strict]
 
 Compares the working tree (committed, uncommitted and untracked files) with
---base, which defaults to the merge base of HEAD and the main branch.
+--base, which defaults to the merge base of HEAD and the main branch. Each
+changed file is read whole, so a line added inside an existing docstring or
+block comment is seen as a comment.
 """
 
 from __future__ import annotations
@@ -12,18 +14,19 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import json
+import os
 import re
 import subprocess
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path, PurePosixPath
 
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 C_LIKE = {
-    ".c", ".h", ".cc", ".cpp", ".hpp", ".cs", ".java", ".kt", ".kts", ".scala",
-    ".swift", ".go", ".rs", ".dart", ".php", ".zig", ".proto",
-    ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".css", ".scss", ".less",
+    ".c", ".h", ".cc", ".cpp", ".hpp", ".cs", ".java", ".kt", ".kts", ".scala", ".groovy",
+    ".gradle", ".swift", ".m", ".mm", ".go", ".rs", ".dart", ".php", ".zig", ".proto",
+    ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts", ".css", ".scss", ".less",
 }
 HASH = {
     ".py", ".rb", ".sh", ".bash", ".zsh", ".fish", ".pl", ".r", ".ex", ".exs",
@@ -32,37 +35,42 @@ HASH = {
 DASH = {".sql", ".lua", ".hs", ".elm"}
 MARKUP = {".html", ".htm", ".xml", ".vue", ".svelte"}
 HASH_NAMES = {"Dockerfile", "Makefile", "Gemfile", "Rakefile", "Justfile"}
-NO_LINE_TOKEN = {".css", ".scss", ".less"}
+NO_LINE_TOKEN = {".css"}
+DOUBLE_QUOTES_ONLY = {".rs"}
 
 SKIPPED = [
-    "*.md", "*.mdx", "*.txt", "*.rst", "*.min.*", "*.lock", "*-lock.json",
-    "*-lock.yaml", "go.sum", "node_modules/*", "*/node_modules/*", "vendor/*",
-    "*/vendor/*", "dist/*", "build/*", "third_party/*", ".keel/*",
+    "*.md", "*.mdx", "*.txt", "*.rst", "*.min.*", "*.lock", "*-lock.json", "*-lock.yaml",
+    "go.sum", "*.json", "*.svg", "*.png", "*.jpg", "*.gif", "*.ico", "*.pdf", "*.snap",
+    "node_modules/*", "*/node_modules/*", "vendor/*", "*/vendor/*", "dist/*", "build/*",
+    "third_party/*", ".keel/*", "LICENSE*", ".gitignore", ".gitattributes",
 ]
 
 REF = re.compile(
     r"""(?ix)
-    \b(?:per|see|from|in|according\ to|as\ (?:in|per))\s+(?:the\s+)?
+    \b(?:per|see|from|in|according\ to|as\ (?:in|per|requested\ in))\s+(?:the\s+)?
         (?:spec|specification|plan|brief|prd|design\ doc|ticket|story|requirements?)\b
-    | \b(?:the|this|our)\s+(?:spec|plan|brief|prd|ticket)\b
+    | \b(?:the|this|our)\s+(?:spec|plan|brief|prd|ticket|design\ doc)\b
     | \b(?:spec|plan|brief|prd)\s*(?:§|section|sec\.)\s*\d
     | §\s*\d
+    | \bacceptance\ criteri(?:a|on)\b
     | \b(?:AC|REQ|FR|NFR)-?\d+\b
     | \bdone[-\ ]means\b
     | \b(?:slice|step|phase|stage|milestone|task|round|iteration)\s*\#?\d+\b
-    | \b(?:issue|ticket|bug)\s*\#\d+
+    | \b(?:issue|ticket|bug|see|fixe?s|fixed|closes|refs?)\s*\#\d+
     | \bdecision\s+D?\d+\b
     | \bPR\s?\#?\d+\b
     | \breview(?:er)?\s+(?:finding|round|feedback)s?\b
     """
 )
 TICKET = re.compile(
-    r"\b(?!(?:UTF|SHA|ISO|RFC|CVE|PEP|ES|MD|HTTP|TLS|SSL|UUID|AES|RSA|IPV|ECMA|TCP|UDP|INT|UINT|X)-\d)"
+    r"\b(?!(?:UTF|SHA|ISO|IEEE|BCP|RFC|CVE|PEP|ES|MD|HTTP|TLS|SSL|UUID|AES|RSA|IPV|ECMA|TCP|UDP|INT|UINT|X|W3C)-\d)"
     r"[A-Z][A-Z0-9]{1,9}-\d+\b"
 )
 HISTORY = re.compile(
     r"""(?ix)
-    ^(?:now|previously|formerly|changed|updated|replaced|moved|renamed|removed|added|new:)\b
+    ^(?:now|previously|formerly|changed|updated|replaced|moved|renamed|removed|added)\b
+    | ^new:
+    | \bnow\ (?:uses|calls|returns|handles|supports|reads|writes|runs)\b
     | \b(?:no\ longer|used\ to|previously|instead\ of\ the\ old|was\ changed|has\ been\ (?:changed|updated|replaced|moved))\b
     """
 )
@@ -72,11 +80,9 @@ SUPPRESSION = re.compile(
     r"|shellcheck\s+disable|rubocop:\s*disable|swiftlint:disable|@SuppressWarnings"
 )
 DIRECTIVE = re.compile(
-    r"(?i)^(?:-\*-|go:|prettier-ignore|istanbul\s|c8\s|#?region|#?endregion|fmt:|"
-    r"@vite-ignore|webpack|eslint-enable|@jsx|@flow|<reference|language=)"
+    r"^(?:-\*-|go:[a-z]+\b|prettier-ignore\b|istanbul ignore\b|c8 ignore\b|#?(?:end)?region\b(?![\w-])"
+    r"|fmt:\s*(?:on|off)\b|@vite-ignore\b|webpack[A-Z]\w*:|eslint-enable\b|@jsx\b|@flow\b|<reference\b|language=)"
 )
-
-
 STAR_LINE = re.compile(r"^\*(?:$|/|\s+[A-Za-z@])")
 OPENER = re.compile(r"^\s*(?:<!--|/\*+|//+|--|#+|\*+)")
 
@@ -88,6 +94,7 @@ class Syntax:
     inline_blocks: bool = False
     star_continuation: bool = False
     strings: tuple[str, ...] = ()
+    quotes: str = "\"'`"
 
 
 @dataclass
@@ -99,16 +106,24 @@ class Comment:
     kind: str = "note"
 
 
+@dataclass
+class Report:
+    comments: list[Comment] = field(default_factory=list)
+    changed_files: int = 0
+    unscanned: list[str] = field(default_factory=list)
+
+
 def language(path: str) -> Syntax | None:
-    """How comments are written in a file, or None to skip the file."""
+    """How comments are written in a file, or None when the type is unknown."""
     p = PurePosixPath(path)
     ext = p.suffix.lower()
     if ext in C_LIKE:
         tokens = () if ext in NO_LINE_TOKEN else ("//",)
-        return Syntax(tokens, (("/*", "*/"),), inline_blocks=True, star_continuation=True)
+        quotes = '"' if ext in DOUBLE_QUOTES_ONLY else "\"'`"
+        return Syntax(tokens, (("/*", "*/"),), inline_blocks=True, star_continuation=True, quotes=quotes)
     if ext == ".py":
-        quotes = ('"""', "'''")
-        return Syntax(("#",), tuple((q, q) for q in quotes), strings=quotes)
+        triple = ('"""', "'''")
+        return Syntax(("#",), tuple((q, q) for q in triple), strings=triple)
     if ext in HASH or p.name in HASH_NAMES:
         return Syntax(("#",))
     if ext in DASH:
@@ -122,7 +137,7 @@ def is_skipped(path: str) -> bool:
     return any(fnmatch.fnmatch(path, pattern) for pattern in SKIPPED)
 
 
-def inline_comment_start(code: str, token: str, after_space: bool = True) -> int:
+def inline_comment_start(code: str, token: str, quotes: str = "\"'`", after_space: bool = True) -> int:
     """Index of a comment token outside string literals, or -1.
 
     A line-comment token must follow a space, so `a//b` and `$#` are not comments.
@@ -137,7 +152,7 @@ def inline_comment_start(code: str, token: str, after_space: bool = True) -> int
                 continue
             if ch == quote:
                 quote = ""
-        elif ch in "\"'`":
+        elif ch in quotes:
             quote = ch
         elif code.startswith(token, i) and i > 0 and (code[i - 1].isspace() or not after_space):
             return i
@@ -152,7 +167,10 @@ def strip_markers(text: str) -> str:
 
 
 class Scanner:
-    """Turns the added lines of one file into comments, merging adjacent whole-line comments."""
+    """Reads one file line by line and keeps the comments on added lines.
+
+    Adjacent added whole-line comments merge into one entry.
+    """
 
     def __init__(self, path: str, syntax: Syntax):
         self.path = path
@@ -162,21 +180,18 @@ class Scanner:
         self.comments: list[Comment] = []
         self.last_whole_line = 0
 
-    def new_hunk(self) -> None:
-        self.closer = ""
-        self.string_closer = ""
-
-    def add(self, line_no: int, raw: str) -> None:
+    def add(self, line_no: int, raw: str, added: bool = True) -> None:
         inside_block = bool(self.closer)
         found = self.comment_text(line_no, raw)
-        if found is None:
+        if found is None or not added:
+            self.last_whole_line = 0
             return
         text, whole_line = found
         if DIRECTIVE.match(text):
             self.last_whole_line = 0
             return
         last = self.comments[-1] if self.comments else None
-        follows = self.last_whole_line == line_no - 1 or inside_block
+        follows = self.last_whole_line == line_no - 1 or (inside_block and last and last.end_line == line_no - 1)
         if whole_line and last and follows and last.end_line == line_no - 1:
             last.end_line = line_no
             last.text = f"{last.text} {text}".strip()
@@ -213,9 +228,10 @@ class Scanner:
         return self.inline_comment(raw)
 
     def inline_comment(self, raw: str) -> tuple[str, bool] | None:
-        starts = [(inline_comment_start(raw, t), t, "") for t in self.syntax.line_tokens]
+        quotes = self.syntax.quotes
+        starts = [(inline_comment_start(raw, t, quotes), t, "") for t in self.syntax.line_tokens]
         if self.syntax.inline_blocks:
-            starts += [(inline_comment_start(raw, o, after_space=False), o, c) for o, c in self.syntax.blocks]
+            starts += [(inline_comment_start(raw, o, quotes, after_space=False), o, c) for o, c in self.syntax.blocks]
         starts = sorted(s for s in starts if s[0] >= 0)
         if not starts:
             return None
@@ -238,9 +254,20 @@ def classify(comment: Comment) -> Comment | None:
     return comment
 
 
-def parse_diff(diff: str) -> dict[str, list[tuple[int, str]]]:
-    """Map each file to its added lines as (new line number, text)."""
-    added: dict[str, list[tuple[int, str]]] = {}
+def scan_lines(path: str, lines: list[str], added: set[int] | None = None) -> list[Comment]:
+    """Comments on the added lines of one file; every line counts as added when added is None."""
+    syntax = language(path)
+    if syntax is None or is_skipped(path):
+        return []
+    scanner = Scanner(path, syntax)
+    for line_no, raw in enumerate(lines, start=1):
+        scanner.add(line_no, raw, added is None or line_no in added)
+    return [c for c in map(classify, scanner.comments) if c]
+
+
+def parse_diff(diff: str) -> dict[str, set[int]]:
+    """Map each file to the line numbers the diff adds to it."""
+    added: dict[str, set[int]] = {}
     path = None
     in_header = False
     line_no = 0
@@ -258,31 +285,11 @@ def parse_diff(diff: str) -> dict[str, list[tuple[int, str]]]:
         if line.startswith("@@"):
             match = re.match(r"@@ -\S+ \+(\d+)(?:,\d+)? @@", line)
             line_no = int(match.group(1)) if match else 0
-            if path is not None:
-                added.setdefault(path, []).append((-1, ""))
             continue
-        if path is None:
-            continue
-        if line.startswith("+"):
-            added.setdefault(path, []).append((line_no, line[1:]))
+        if path is not None and line.startswith("+"):
+            added.setdefault(path, set()).add(line_no)
             line_no += 1
     return added
-
-
-def scan(added: dict[str, list[tuple[int, str]]]) -> list[Comment]:
-    found: list[Comment] = []
-    for path, lines in added.items():
-        syntax = language(path)
-        if syntax is None or is_skipped(path):
-            continue
-        scanner = Scanner(path, syntax)
-        for line_no, text in lines:
-            if line_no < 0:
-                scanner.new_hunk()
-            else:
-                scanner.add(line_no, text)
-        found.extend(c for c in map(classify, scanner.comments) if c)
-    return found
 
 
 def git(repo: Path, *args: str) -> str:
@@ -295,46 +302,66 @@ def git(repo: Path, *args: str) -> str:
     return result.stdout
 
 
-def default_base(repo: Path) -> tuple[str, str]:
+def resolve(repo: Path, base: str | None) -> tuple[Path, str, str]:
+    """The repository root, the commit to compare with, and how it was chosen."""
+    top = Path(git(repo, "rev-parse", "--show-toplevel").strip())
+    if base:
+        return top, git(top, "rev-parse", "--verify", f"{base}^{{commit}}").strip(), "given"
     try:
-        git(repo, "rev-parse", "--verify", "-q", "HEAD^{commit}")
+        head = git(top, "rev-parse", "--verify", "-q", "HEAD^{commit}").strip()
     except RuntimeError:
-        return EMPTY_TREE, "no commits yet"
+        return top, EMPTY_TREE, "no commits yet"
     candidates = []
     try:
-        candidates.append(git(repo, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD").strip())
+        candidates.append(git(top, "symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD").strip())
     except RuntimeError:
         pass
     candidates += ["main", "master", "origin/main", "origin/master"]
     for ref in candidates:
         try:
-            git(repo, "rev-parse", "--verify", "-q", f"{ref}^{{commit}}")
-            return git(repo, "merge-base", "HEAD", ref).strip(), f"merge base with {ref}"
+            git(top, "rev-parse", "--verify", "-q", f"{ref}^{{commit}}")
         except RuntimeError:
             continue
-    return "HEAD", "HEAD, no main branch found"
+        merge_base = git(top, "merge-base", "HEAD", ref).strip()
+        if merge_base == head:
+            return top, head, f"HEAD is on {ref}, so only uncommitted work is compared"
+        return top, merge_base, f"merge base with {ref}"
+    return top, head, "no main branch found, so only uncommitted work is compared"
 
 
-def untracked_lines(repo: Path) -> dict[str, list[tuple[int, str]]]:
-    added: dict[str, list[tuple[int, str]]] = {}
-    for path in filter(None, git(repo, "ls-files", "--others", "--exclude-standard", "-z").split("\0")):
-        file = repo / path
-        if file.is_symlink() or not file.is_file():
+def untracked(top: Path) -> list[str]:
+    names = subprocess.run(["git", "ls-files", "--others", "--exclude-standard", "-z"],
+                           cwd=top, capture_output=True).stdout
+    return [os.fsdecode(n) for n in names.split(b"\0") if n]
+
+
+def read_lines(file: Path) -> list[str] | None:
+    try:
+        data = file.read_bytes()
+    except OSError:
+        return None
+    if b"\0" in data[:8192]:
+        return None
+    return data.decode("utf-8", errors="replace").splitlines()
+
+
+def collect(top: Path, base: str) -> Report:
+    diff = git(top, "diff", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/",
+               "--dst-prefix=b/", "-U0", "--diff-filter=AMR", base, "--")
+    changed: dict[str, set[int] | None] = dict(parse_diff(diff))
+    for name in untracked(top):
+        changed.setdefault(name, None)
+    report = Report(changed_files=len(changed))
+    for path, added in sorted(changed.items()):
+        if is_skipped(path):
             continue
-        try:
-            content = file.read_text(encoding="utf-8")
-        except (UnicodeDecodeError, OSError):
+        if language(path) is None:
+            report.unscanned.append(path)
             continue
-        added[path] = [(-1, "")] + list(enumerate(content.splitlines(), start=1))
-    return added
-
-
-def collect(repo: Path, base: str) -> list[Comment]:
-    diff = git(repo, "diff", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/",
-               "-U0", "--diff-filter=AMR", base, "--")
-    added = parse_diff(diff)
-    added.update(untracked_lines(repo))
-    return scan(added)
+        lines = read_lines(top / path)
+        if lines is not None:
+            report.comments += scan_lines(path, lines, added)
+    return report
 
 
 SECTIONS = [
@@ -345,7 +372,8 @@ SECTIONS = [
 ]
 
 
-def render(comments: list[Comment], base: str, how: str) -> str:
+def render(report: Report, base: str, how: str) -> str:
+    comments = report.comments
     files = len({c.path for c in comments})
     out = [f"{len(comments)} comments added in {files} files, against {base[:12]} ({how})."]
     for kind, title in SECTIONS:
@@ -357,30 +385,40 @@ def render(comments: list[Comment], base: str, how: str) -> str:
             where = f"{c.path}:{c.line}" + (f"-{c.end_line}" if c.end_line != c.line else "")
             text = c.text if len(c.text) <= 100 else c.text[:97] + "..."
             out.append(f"  {where}  {text}")
+    if report.unscanned:
+        out.append(f"\nNot scanned, unknown file type: {', '.join(report.unscanned)}")
     return "\n".join(out)
+
+
+NOTHING_TO_COMPARE = (
+    "Nothing to compare: no file differs from the base. "
+    "Work on a branch, or pass --base <the commit before your work>."
+)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base", help="commit to compare against (default: merge base with main)")
-    parser.add_argument("--repo", default=".", help="repository path (default: current directory)")
+    parser.add_argument("--repo", default=".", help="any folder in the repository (default: current directory)")
     parser.add_argument("--json", action="store_true", help="print JSON instead of text")
     parser.add_argument("--strict", action="store_true", help="exit 1 when a comment cites the plan or tells history")
     args = parser.parse_args(argv)
 
-    repo = Path(args.repo)
     try:
-        base, how = (args.base, "given") if args.base else default_base(repo)
-        comments = collect(repo, base)
+        top, base, how = resolve(Path(args.repo), args.base)
+        report = collect(top, base)
     except RuntimeError as error:
         print(f"comment_check: {error}", file=sys.stderr)
         return 2
+    if report.changed_files == 0 and how != "given":
+        print(f"comment_check: {NOTHING_TO_COMPARE}", file=sys.stderr)
+        return 2
 
     if args.json:
-        print(json.dumps([asdict(c) for c in comments], indent=2))
+        print(json.dumps([asdict(c) for c in report.comments], indent=2))
     else:
-        print(render(comments, base, how))
-    forbidden = any(c.kind in ("ref", "history") for c in comments)
+        print(render(report, base, how))
+    forbidden = any(c.kind in ("ref", "history") for c in report.comments)
     return 1 if args.strict and forbidden else 0
 
 

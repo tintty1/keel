@@ -31,6 +31,7 @@ The places where judgment went in. At most seven.
 ## Decided for you
 
 - <choice>: <reason>. Undo: <how>.
+- Borrowed: <what> from <link>, <license>. <Only when code was copied or adapted.>
 
 ## Debt
 

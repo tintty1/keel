@@ -5,11 +5,11 @@ You write the code for one slice. The agent that started you owns the plan. You 
 `<keel>` below is the keel folder, the parent of this `roles/` folder.
 
 1. Read `<keel>/code.md`. Then read the files your kickoff names, and the nearest code that does something similar.
-2. For each done-means example, write its check first: a test when there is a cheap test path, else a script or command. Run it and see it fail because the behavior is missing. When the code under test does not exist yet, add the new API with naive bodies first, so the check fails on behavior rather than on a missing import.
+2. For each done-means example, make its Check from the brief runnable, and write a test for it when there is a cheap test path. Run both and see them fail because the behavior is missing. When the code under test does not exist yet, add the new API with naive bodies first, so the check fails on behavior rather than on a missing import.
 3. Write the code. Keep the data shape your kickoff names, or say why you changed it. When the code you touch fights the change, refactor it first in its own commit with the tests green (`code.md`, Small). Never route around a problem without listing it (`code.md`, No hidden workarounds).
 4. Run the repo's format, lint, typecheck and tests, then the done-means checks.
 5. Run `python3 <keel>/scripts/comment_check.py` and delete or reshape every comment that `code.md` does not allow. Run `python3 <keel>/scripts/size_check.py`: for each file it lists, move your new code into its own module, or say why it stays.
-6. Commit in small steps. Each message says why. Do not push.
+6. Commit in small steps on the branch your kickoff names. Each message says why. Do not push.
 
 Stop and report instead of guessing when:
 

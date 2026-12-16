@@ -14,7 +14,7 @@ The owner approves this and nothing else, so it fits on one screen: about 40 lin
 
 Examples the owner can judge without reading code. Each one becomes a check that runs.
 
-1. <Given ..., when ..., then ... in the user's terms.> Check: <the command, request or UI flow that proves it>
+1. <Given ..., when ..., then ... in the user's terms.> Check: <the command, request or UI flow that proves it where the user reaches it, not a unit test>
 2. ...
 
 <Three to seven. Include the one failure that would ruin the feature, such as "a retried payment is charged once".>
@@ -33,13 +33,19 @@ Examples the owner can judge without reading code. Each one becomes a check that
 
 Pick: <option>, because <reason>. I would pick differently if <condition>.
 
+## Prior art
+
+- <project link>: why it is trusted, and what we reuse, copy or borrow. <Or "None found", with what you searched.>
+
 ## Decided for you
 
 - <choice>: <reason>. Undo: <how, and what it costs>.
 
+<At most five lines. The rest go in notes.md.>
+
 ## Slices
 
-1. <Thin end-to-end path through the least known part.> Proves: done means <n, n>.
+1. <Thin end-to-end path through the least known part, one line.> Proves: done means <n, n>.
 2. ...
 
 ## Risk

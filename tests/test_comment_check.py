@@ -9,7 +9,7 @@ import comment_check
 
 
 def scan_file(path: str, *lines: str):
-    return comment_check.scan({path: [(-1, "")] + list(enumerate(lines, start=1))})
+    return comment_check.scan_lines(path, list(lines))
 
 
 def kinds(comments):
@@ -98,10 +98,33 @@ class FindsCommentsNotCode(unittest.TestCase):
 
     def test_standard_names_with_numbers_are_not_tickets(self):
         self.assertEqual(kinds(scan_file("a.py", "# Hash with SHA-256, encode as UTF-8")), [(1, "note")])
+        self.assertEqual(kinds(scan_file("a.py", "# Round to IEEE-754, tag as BCP-47")), [(1, "note")])
 
-    def test_an_open_block_does_not_leak_into_the_next_hunk(self):
-        added = {"a.ts": [(-1, ""), (1, "/* start"), (-1, ""), (10, "const x = 1;")]}
-        self.assertEqual(kinds(comment_check.scan(added)), [(1, "note")])
+    def test_lines_added_inside_an_existing_block_are_comments(self):
+        lines = ['"""Charge an order once.', "", "Implements slice 2 of the plan.", '"""', "def pay(): pass"]
+        found = comment_check.scan_lines("pay.py", lines, added={3})
+        self.assertEqual(kinds(found), [(3, "ref")])
+        found = comment_check.scan_lines("pay.c", ["/*", " * Charge once.", " * Changed from the old loop.", " */"], added={3})
+        self.assertEqual(kinds(found), [(3, "history")])
+
+    def test_comments_on_lines_not_added_are_ignored(self):
+        self.assertEqual(comment_check.scan_lines("a.ts", ["// old note", "run();"], added={2}), [])
+
+    def test_words_that_start_like_directives_are_still_comments(self):
+        found = scan_file("a.ts", "// Regional tax rules, per the spec", "", "// Webpack needs this shim, added in round 2")
+        self.assertEqual(kinds(found), [(1, "ref"), (3, "ref")])
+        self.assertEqual(scan_file("a.ts", "// #region helpers", "// webpackChunkName: \"x\""), [])
+
+    def test_history_and_issue_references_mid_sentence(self):
+        found = scan_file("a.ts", "// New: retries are capped", "", "// This now uses the cache", "", "// see #123",
+                          "", "// as requested in the acceptance criteria")
+        self.assertEqual([k for _, k in kinds(found)], ["history", "history", "ref", "ref"])
+
+    def test_more_file_types_and_rust_lifetimes(self):
+        for name in ("b.mts", "c.scss", "build.gradle"):
+            self.assertEqual(kinds(scan_file(name, "// per the plan, step 3")), [(1, "ref")], name)
+        found = scan_file("d.rs", "fn parse<'a>(input: &'a str) -> u8 { // per the plan")
+        self.assertEqual(kinds(found), [(1, "ref")])
 
 
 class ParsesDiffs(unittest.TestCase):
@@ -117,8 +140,7 @@ class ParsesDiffs(unittest.TestCase):
             "-old",
             "+new",
         ])
-        added = comment_check.parse_diff(diff)
-        self.assertEqual(added["a.ts"], [(-1, ""), (2, "one"), (3, "++ not a header"), (-1, ""), (11, "new")])
+        self.assertEqual(comment_check.parse_diff(diff), {"a.ts": {2, 3, 11}})
 
     def test_deleted_file_is_ignored(self):
         diff = "\n".join(["diff --git a/a.ts b/a.ts", "--- a/a.ts", "+++ /dev/null", "@@ -1 +0,0 @@", "-x"])
@@ -173,6 +195,31 @@ class RunsOnARepository(unittest.TestCase):
         (repo / "app.py").write_bytes(b"x = 1\n# caf\xe9 per the plan\n")
         code, out = self.run_main("--repo", str(repo), "--base", "HEAD", "--json")
         self.assertEqual([c["kind"] for c in json.loads(out)], ["ref"])
+
+    def test_committed_work_on_main_is_not_a_clean_report(self):
+        holder, repo = new_repo()
+        self.addCleanup(holder.cleanup)
+        commit_file(repo, "app.py", "# Slice 2 of the plan\n")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code, _ = self.run_main("--repo", str(repo))
+        self.assertEqual(code, 2)
+        self.assertIn("Nothing to compare", err.getvalue())
+        code, out = self.run_main("--repo", str(repo), "--base", "HEAD~0", "--json")
+        self.assertEqual(code, 0)
+
+    def test_runs_from_a_subfolder_and_lists_unknown_types(self):
+        holder, repo = new_repo()
+        self.addCleanup(holder.cleanup)
+        commit_file(repo, "web/src/app.py", "x = 1\n")
+        git(repo, "checkout", "-q", "-b", "feature")
+        commit_file(repo, "web/src/app.py", "x = 1\n# per the plan\n")
+        (repo / "top.py").write_text("# Slice 3\n")
+        (repo / "web" / "notes.weird").write_text("// per the plan\n")
+        code, out = self.run_main("--repo", str(repo / "web"))
+        self.assertIn("web/src/app.py:2", out)
+        self.assertIn("top.py:1", out)
+        self.assertIn("Not scanned, unknown file type: web/notes.weird", out)
 
     def test_repository_without_commits(self):
         holder, repo = new_repo()

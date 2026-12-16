@@ -41,15 +41,20 @@ class ChoosesACli(unittest.TestCase):
 class BuildsInvocations(unittest.TestCase):
     def test_codex_reads_stdin_and_writes_its_answer_to_a_file(self):
         inv = so.invocation("codex", "PROMPT", "gpt-x", Path("/s/repo"))
+        self.assertIn("--skip-git-repo-check", inv.argv)
         self.assertEqual(inv.argv[-1], "-")
         self.assertEqual(inv.stdin, "PROMPT")
         self.assertEqual(inv.answer_file, Path("/s/answer.md"))
         self.assertIn("workspace-write", inv.argv)
         self.assertEqual(inv.argv[inv.argv.index("-m") + 1], "gpt-x")
 
-    def test_opencode_takes_the_prompt_as_an_argument(self):
-        inv = so.invocation("opencode", "PROMPT", None, Path("/s/repo"))
-        self.assertEqual((inv.argv[-1], inv.stdin), ("PROMPT", None))
+    def test_opencode_gets_a_long_prompt_as_a_file(self):
+        scratch = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(scratch))
+        inv = so.invocation("opencode", "P" * 300_000, None, scratch / "repo")
+        prompt_file = Path(inv.argv[inv.argv.index("--file") + 1])
+        self.assertEqual(prompt_file.read_text(), "P" * 300_000)
+        self.assertLess(sum(len(a) for a in inv.argv), 1000)
 
     def test_claude_model_flag_comes_before_the_tool_list(self):
         inv = so.invocation("claude", "PROMPT", "fable", Path("/s/repo"))
@@ -101,6 +106,32 @@ class TakesASnapshot(WithRepo):
         git(self.repo, "config", "diff.noprefix", "true")
         space = so.make_snapshot(self.repo, Path(tempfile.mkdtemp()))
         self.assertEqual((space.path / "app.txt").read_text(), "base\nchanged\n")
+
+    def test_branches_and_the_keel_folder_come_along(self):
+        git(self.repo, "branch", "feature")
+        (self.repo / ".keel" / "x").mkdir(parents=True)
+        (self.repo / ".keel" / "x" / "brief.md").write_text("intent")
+        (self.repo / ".git" / "info" / "exclude").write_text(".keel/\n")
+        space = so.make_snapshot(self.repo, Path(tempfile.mkdtemp()))
+        self.assertIn("feature", git(space.path, "branch", "--format=%(refname:short)").split())
+        self.assertIn("main", git(space.path, "branch", "--format=%(refname:short)").split())
+        self.assertEqual(git(space.path, "diff", "--stat", "main...HEAD").count("|"), 2)
+        self.assertEqual((space.path / ".keel" / "x" / "brief.md").read_text(), "intent")
+
+    def test_textconv_and_remote_name_settings_do_not_change_the_copy(self):
+        (self.repo / ".gitattributes").write_text("*.dat diff=upper\n")
+        git(self.repo, "config", "diff.upper.textconv", "tr a-z A-Z <")
+        git(self.repo, "config", "clone.defaultRemoteName", "upstream")
+        (self.repo / "new.dat").write_text("secret config\n")
+        git(self.repo, "add", "new.dat")
+        space = so.make_snapshot(self.repo, Path(tempfile.mkdtemp()))
+        self.assertEqual((space.path / "new.dat").read_text(), "secret config\n")
+
+    def test_untracked_name_that_is_not_utf8(self):
+        name = os.fsdecode(b"caf\xe9.txt")
+        (self.repo / name).write_text("x")
+        space = so.make_snapshot(self.repo, Path(tempfile.mkdtemp()))
+        self.assertTrue((space.path / name).exists())
 
     def test_unreadable_untracked_file_is_skipped_not_fatal(self):
         secret = self.repo / "secret.txt"
@@ -161,6 +192,28 @@ class RunsEndToEnd(WithRepo):
     def test_the_cli_cannot_open_a_browser(self):
         self.assertEqual(self.run_main("--cmd", 'echo "browser=$BROWSER no_browser=$NO_BROWSER"'), 0)
         self.assertIn("browser=true no_browser=true", self.out.read_text())
+
+    def test_a_detached_process_holding_the_output_cannot_stretch_the_run(self):
+        started = time.monotonic()
+        code = self.run_main("--cmd", "cat >/dev/null; echo answer; setsid sleep 15 & exit 0", "--timeout", "5")
+        self.assertLess(time.monotonic() - started, 9)
+        self.assertEqual(code, 0)
+        self.assertIn("answer", self.out.read_text())
+        subprocess.run(["pkill", "-f", "^sleep 15$"])
+
+    def test_background_jobs_die_with_the_run(self):
+        marker = self.base / "bg.pid"
+        self.assertEqual(self.run_main("--cmd", f"cat >/dev/null; sleep 30 & echo $! > {marker}; echo done"), 0)
+        with self.assertRaises(ProcessLookupError):
+            os.kill(int(marker.read_text()), 0)
+
+    def test_prepare_makes_a_copy_and_keeps_it(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = so.main(["--repo", str(self.repo), "--prepare"])
+        copy = Path(out.getvalue().strip())
+        self.assertEqual(code, 0)
+        self.assertEqual((copy / "app.txt").read_text(), "base\nchanged\n")
 
     def test_timeout_kills_the_whole_command_and_cleans_up(self):
         started = time.monotonic()

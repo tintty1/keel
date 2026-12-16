@@ -15,7 +15,7 @@ What the code does, every caller (search the whole repo, including scripts, conf
 
 ## 2. Pin the behavior
 
-Where tests around the code are thin, add characterization tests first: call the public surface with real inputs and assert today's outputs, bugs included. Commit them before any move. They pass before and after the refactor.
+Where tests around the code are thin (a public function of the target that no test calls, or the coverage tool's report when the repo has one), add characterization tests first: call the public surface with real inputs and assert today's outputs, bugs included. Commit them before any move. They pass before and after the refactor.
 
 ## 3. Target shape
 
@@ -37,11 +37,11 @@ Migrate every caller and delete the old path in the same change. No re-exports, 
 
 - The full test suite and the characterization tests pass.
 - When it is cheap, a differential check: run the base commit and the new code on the same inputs and compare outputs.
-- `python3 <keel>/scripts/size_check.py`, with `<keel>` the absolute path of the keel folder, shows the new files under the limit.
+- `python3 <keel>/scripts/size_check.py --base <base>`, with `<keel>` the absolute path of the keel folder, shows the new files under the limit.
 - Run keel-review with the intent "behavior unchanged".
 
 ## 7. The reader test
 
-Can someone new find where a given job lives in 30 seconds? If the result is not easier to read than the start, revert it rather than ship it.
+Give a fresh agent the new tree and three "where does X live" questions about jobs the code does. When it cannot answer them from the file and folder names, the shape is not done: rename or regroup. When the result is still not easier to read than the start, list it under Open and ask the owner whether to keep it.
 
 Handoff (`../keel/handoff.md`): the shape before and after as two trees with line counts, the proof, and the behavior changes listed under Open.

@@ -16,4 +16,4 @@ The owner wants to understand, not to get a summary. Assume they do not know the
 5. **Why questions** need the record: `git log`, `git blame`, PR and issue discussions. Cite commits. Keep what the record says apart from what you infer, and label the inference.
 6. **End** with anything surprising or risky you saw, and the one or two questions they are likely to ask next.
 
-Long answers go in `.keel/explain/<topic>.md`. The reply carries the three-line answer and the link.
+The reply carries the whole answer. Only past about 150 lines does the walkthrough move to `.keel/explain/<topic>.md`, with the three-line answer and the link in the reply.

@@ -1,6 +1,6 @@
 ---
 name: keel
-description: Use when the owner types /keel, or asks for careful engineering work without naming a kind. Routes to keel-build (a new project or a feature), keel-fix (a bug or a slow path), keel-explain (how or why something works), keel-think (brainstorm an idea) or keel-review (review a change and fix it until it is clean). Holds the rules, templates, roles and scripts those skills share.
+description: Use when the owner types /keel, or asks for careful engineering work without naming a kind. Routes to keel-build (a new project or a feature), keel-fix (a bug or a slow path), keel-explain (how or why something works), keel-think (brainstorm an idea), keel-review (review a change and fix it until it is clean) or keel-refactor (restructure without changing behavior). Holds the rules, templates, roles and scripts those skills share.
 ---
 
 # keel

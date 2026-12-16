@@ -61,7 +61,8 @@ def install(target: Path, skills: Path, dry_run: bool) -> list[str]:
 def uninstall(target: Path, skills: Path, dry_run: bool) -> None:
     if not target.is_dir():
         return
-    for link in sorted(target.iterdir()):
+    for folder in skill_folders(skills):
+        link = target / folder.name
         if ours(link, skills):
             print(f"remove   {link}")
             if not dry_run:

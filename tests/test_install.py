@@ -63,6 +63,12 @@ class Installs(unittest.TestCase):
         self.assertEqual(self.run_main(), 0)
         self.assertEqual((self.target / "keel").resolve(), (self.skills / "keel").resolve())
 
+    def test_uninstall_leaves_another_projects_dangling_link(self):
+        self.run_main()
+        (self.target / "deploy").symlink_to(self.skills.parent / "other-repo" / "skills" / "deploy")
+        self.assertEqual(self.run_main("--uninstall"), 0)
+        self.assertEqual(self.links(), ["deploy"])
+
     def test_dry_run_changes_nothing(self):
         self.assertEqual(self.run_main("--dry-run"), 0)
         self.assertEqual(self.links(), [])

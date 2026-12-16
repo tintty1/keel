@@ -11,7 +11,7 @@ Scope: what the owner names. Otherwise the current branch from its merge base wi
 
 ## Round 1: the whole change
 
-Commit the work before each round. The next round diffs from this round's head, the `head` in the answer's header line.
+In a keel build or fix, commit before each round, so the next round can diff from this round's head (the `head` in the answer's header line). For a review the owner asked for, never commit their work: the copy includes it, and round 2 names the files and lines each fix changed instead of a diff.
 
 1. **Intent.** Take it from `.keel/<slug>/brief.md` when there is one, else from the owner's words, the commits and the PR body. Three lines, plus the done-means examples.
 2. **Prompt.** Write `.keel/<slug>/review/r1-prompt.md`: the intent, the done-means, the base and head commits, and the command that shows the diff (`git diff <base>...HEAD`).
@@ -23,8 +23,10 @@ Commit the work before each round. The next round diffs from this round's head, 
      --not <your vendor: claude, codex, gemini or opencode>
    ```
 
+   The run can take many minutes. Start it as a background command when the harness has them, otherwise set `--timeout` below your shell's time limit. A shell that killed the command is not a reviewer failure.
+
    The script prepends `roles/reviewer.md` and runs the reviewer in a throwaway clone that includes uncommitted and untracked files. The header line of the answer names the CLI and its exit code. When a CLI fails (login, quota, timeout), the answer holds the end of its log: rerun with that CLI added to `--not`. For risky work, run a second vendor too, or a fresh subagent on a different model when only one other CLI works. With no other CLI working, follow core.md, Delegate.
-4. **Triage** every finding yourself. Rerun its `Run:` command. Accept it when the output shows the failure and the failure breaks the intent. Reject it with the output that disproves it. A finding without a run is a question: answer it or drop it.
+4. **Triage** every finding yourself. Rerun its `Run:` command. Accept it when the output shows the failure and the failure breaks the intent. Reject it with the output that disproves it, and for a high, paste both outputs in the handoff. A finding without a run is a question: answer it or drop it. An answer whose Could not run section covers the change is not a review: fix the setup (dependencies, a test command in the prompt) and run it again.
 5. **Fix** accepted findings, each with its run flipping to pass. Anything beyond a few lines goes to a builder. Hand the reader issues you agree with to a cleaner.
 
 ## Round 2: only the fixes
@@ -33,16 +35,16 @@ Hold it only when round 1 accepted a high or a medium. The prompt carries the ro
 
 ## Stop
 
-- Stop after round 2, or after round 1 when nothing at or above medium was accepted.
+- Stop after round 1 when nothing at or above medium was accepted, else after round 2.
 - Lows become follow-ups in the handoff, never another round.
-- A third round only checks a high that was fixed in round 2. If that fix still fails, stop and list it under Open.
+- One exception: a high fixed in round 2 gets a third round that checks only that fix. If it still fails, stop and list it under Open.
 - When the same area draws accepted findings in two rounds, stop patching. Question the design there and log the answer.
 
 Record each round in the handoff's Review section: the vendor and model, and what was found, fixed, rejected and deferred.
 
 ## A teammate's PR
 
-Read-only. Fetch it with the forge's CLI (`gh pr checkout` or similar) into a separate worktree. Run the same reviewer, then triage. Report instead of fixing:
+Read-only. Make a separate worktree (`git worktree add ../review-<pr>`) and check the PR out inside it (`gh pr checkout <pr>` or the forge's equivalent). Run the same reviewer, then triage. Report instead of fixing:
 
 - a verdict: merge, merge after fixes, or rethink,
 - must-fix findings, each with its run,

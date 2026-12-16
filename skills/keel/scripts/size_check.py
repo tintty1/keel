@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """List the files a change grew past a healthy size.
 
-Usage: size_check.py [--base REF] [--max-lines 500] [--max-growth 200] [--json] [--strict]
+Usage: size_check.py [--base REF] [--max-lines 1000] [--max-growth 200] [--json] [--strict]
 
 Compares the working tree (committed, uncommitted and untracked files) with
 --base, which defaults to the merge base of HEAD and the main branch. A file is
@@ -18,7 +18,7 @@ import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from comment_check import default_base, git, is_skipped
+from comment_check import NOTHING_TO_COMPARE, git, is_skipped, resolve, untracked
 
 
 @dataclass
@@ -42,7 +42,7 @@ def count_lines(path: Path) -> int | None:
 
 
 def changes(repo: Path, base: str) -> list[Growth]:
-    numstat = git(repo, "diff", "--numstat", "-z", "-M", "--diff-filter=AMR", base, "--")
+    numstat = git(repo, "diff", "--numstat", "-z", "-M", "--no-textconv", "--diff-filter=AMR", base, "--")
     found: list[Growth] = []
     fields = numstat.split("\0")
     i = 0
@@ -55,11 +55,11 @@ def changes(repo: Path, base: str) -> list[Growth]:
             i += 1
         if added != "-":
             found.append(Growth(path, 0, int(added), int(removed)))
-    created = set(git(repo, "diff", "--name-only", "-z", "-M", "--diff-filter=A", base, "--").split("\0"))
+    created = set(git(repo, "diff", "--name-only", "-z", "-M", "--no-textconv", "--diff-filter=A", base, "--").split("\0"))
     for growth in found:
         growth.new = growth.path in created
     tracked = {g.path for g in found}
-    for path in filter(None, git(repo, "ls-files", "--others", "--exclude-standard", "-z").split("\0")):
+    for path in untracked(repo):
         if path not in tracked:
             found.append(Growth(path, 0, -1, 0, new=True))
     return found
@@ -99,20 +99,23 @@ def render(flagged: list[Growth], base: str, how: str, max_lines: int) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base", help="commit to compare against (default: merge base with main)")
-    parser.add_argument("--repo", default=".", help="repository path (default: current directory)")
-    parser.add_argument("--max-lines", type=int, default=500, help="size a file should not grow past (default 500)")
+    parser.add_argument("--repo", default=".", help="any folder in the repository (default: current directory)")
+    parser.add_argument("--max-lines", type=int, default=1000, help="size a file should not grow past (default 1000)")
     parser.add_argument("--max-growth", type=int, default=200, help="lines one change should not add to a file (default 200)")
     parser.add_argument("--json", action="store_true", help="print JSON instead of text")
     parser.add_argument("--strict", action="store_true", help="exit 1 when a file is flagged")
     args = parser.parse_args(argv)
 
-    repo = Path(args.repo)
     try:
-        base, how = (args.base, "given") if args.base else default_base(repo)
-        flagged = flag(changes(repo, base), repo, args.max_lines, args.max_growth)
+        top, base, how = resolve(Path(args.repo), args.base)
+        found = changes(top, base)
     except RuntimeError as error:
         print(f"size_check: {error}", file=sys.stderr)
         return 2
+    if not found and how != "given":
+        print(f"size_check: {NOTHING_TO_COMPARE}", file=sys.stderr)
+        return 2
+    flagged = flag(found, top, args.max_lines, args.max_growth)
 
     print(json.dumps([asdict(g) for g in flagged], indent=2) if args.json else render(flagged, base, how, args.max_lines))
     return 1 if args.strict and flagged else 0

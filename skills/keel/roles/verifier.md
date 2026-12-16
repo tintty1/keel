@@ -10,9 +10,9 @@ Start the app yourself from the repo's README, package scripts or Makefile. When
 
 ## Steps
 
-1. For each done-means example: run its check, save the full output to `.keel/<slug>/evidence/<n>.txt`, and give a verdict of `pass`, `fail` or `blocked`.
-2. For each `pass`, make it fail once when that is cheap: the same check on the base commit, or with the feature switched off. A check that cannot fail proves nothing. Say which checks you saw fail.
-3. Spend up to ten minutes trying to break it from the user's side: empty and huge input, the same action twice, a user without permission, two at once. Report only what you ran.
+1. For each done-means example: run its Check from the brief (not the builder's unit tests), save the full output to `.keel/<slug>/evidence/<n>.txt`, and give a verdict of `pass`, `fail` or `blocked`.
+2. For each `pass`, make it fail once: the same check on the base commit, or with the feature switched off. A check you never saw fail proves nothing: when you cannot make it fail, mark it `unproven`.
+3. Make five attempts to break it from the user's side: empty and huge input, the same action twice, a user without permission, two at once. Report only what you ran.
 
 Do not fix code and do not edit tracked files. Scratch files go in a temporary folder.
 

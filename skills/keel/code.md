@@ -1,6 +1,6 @@
 # The bar for code
 
-Code should read like a careful engineer on this team wrote it, in fewer lines than you first thought of.
+Code should read like a careful engineer wrote it, in fewer lines than you first thought of.
 
 ## Shape before logic
 
@@ -13,7 +13,7 @@ Code should read like a careful engineer on this team wrote it, in fewer lines t
 - Small means the least code to read afterwards, not the fewest changed lines. Fit the change as if the design had planned for it from the start.
 - Delete before you add. No option, flag, layer or wrapper the task does not need today.
 - Make the change easy, then make the easy change. When the code you touch fights the change (a function doing three jobs, the same logic copied elsewhere, a file holding unrelated things), refactor it first in its own commit, behavior unchanged and tests green, then build on top. Keep that refactor to the code the change touches.
-- Put new code where it belongs. A file near 500 lines, or one doing several unrelated jobs, gets no new job: give the new code its own module, or split the file first when that is cheap. The same goes for a function past about 60 lines. `scripts/size_check.py` lists the files a change grew past that.
+- Put new code where it belongs. A file near 1000 lines, or one doing several unrelated jobs, gets no new job: give the new code its own module, or split the file first when that is cheap. The same goes for a function past about 100 lines. `scripts/size_check.py` lists the files a change grew past that.
 - No new dependency when the language, the repo or an existing dependency already does the job. Before adding one, check that it exists on its registry under that exact name and is the widely used package (repository, maintainer, downloads). Agents invent plausible names.
 
 ## Fit the repo
@@ -25,7 +25,7 @@ Code should read like a careful engineer on this team wrote it, in fewer lines t
 
 - Invert them: I/O, the database, the network, external services and their SDKs, the clock, randomness, the filesystem, environment variables. Business logic receives them as a parameter, a constructor argument or a small interface owned by the code that uses it. It never imports or constructs them itself.
 - Wire them the repo's way (DI container, ports and adapters, passed functions). Do not invent a new way.
-- Keep it idiomatic: a small consumer-side interface in Go, a function or narrow type in TypeScript, a `Protocol` in Python. No class hierarchies.
+- Keep it idiomatic: a small consumer-side interface in Go, a function or narrow type in TypeScript, a `Protocol` in Python. No class hierarchy just to inject a dependency.
 - No interface for in-process code with one implementation. Add one only when a test needs the seam or a second implementation exists.
 - Tests replace these boundaries with fakes and exercise the real logic.
 
@@ -42,7 +42,7 @@ Default to none. Names and types carry the meaning.
 
 Allowed:
 
-- a why the code cannot express: a vendor quirk, a protocol rule, a constraint with a link to its source,
+- a why the code cannot express: a vendor quirk, a protocol rule, a constraint, with a link to a source that does not move (an RFC, a vendor's docs, an upstream issue),
 - doc comments on a public API, where the repo's style has them,
 - license headers and tool directives (`// eslint-disable-next-line <rule>`, `# noqa`), each with its reason.
 
@@ -50,7 +50,7 @@ Never:
 
 - narration of what the next lines do,
 - history: "now uses", "changed from", "no longer", "added to fix",
-- references to the brief, plan, spec, ticket, slice, step, phase, done-means number, decision id or review round. They belong in the commit message or the PR.
+- references to the brief, plan, spec, design doc, ticket, slice, step, phase, done-means number, decision id or review round. The document changes, the reference goes stale, and nothing tells the reader the comment is now wrong. They belong in the commit message or the PR, which stay tied to the moment they describe. When the code follows a rule from a spec, state the rule itself in the code or in a test name.
 
 When your own code needs a comment to be understood, rename or reshape the code instead.
 

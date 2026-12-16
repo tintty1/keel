@@ -18,7 +18,7 @@ The rest:
 - **Proof, not reports.** The agent that verifies never wrote the code. Each check is seen failing once, on the base commit or with the feature off.
 - **Spikes, not questions.** When something can be settled by a run (how a library behaves, which of two approaches works), the agent spends up to 15 minutes trying it instead of asking you.
 - **Clean code.** No comments that narrate code, tell history, or cite the plan, a spec or a step. A cleaner pass removes them, and `comment_check.py` finds them. Plan ids live in `.keel/`, commits and PRs, never in code.
-- **Refactor instead of routing around.** "Small" means the least code to read afterwards, not the fewest changed lines. When the code fights the change, it gets refactored first in its own commit. A workaround is allowed only for a cause outside the repo or too big for the change, and it is listed under Debt in the handoff. A file near 500 lines gets no new job, and `size_check.py` lists the files a change grew past that.
+- **Refactor instead of routing around.** "Small" means the least code to read afterwards, not the fewest changed lines. When the code fights the change, it gets refactored first in its own commit. A workaround is allowed only for a cause outside the repo or too big for the change, and it is listed under Debt in the handoff. A file near 1000 lines gets no new job, and `size_check.py` lists the files a change grew past that.
 - **Ceremony scales with undo cost.** Small changes skip the brief. Risky ones (money, auth, migrations, concurrency, public APIs) get two reviewers.
 
 ## Skills
@@ -43,7 +43,7 @@ skills/keel/
   scripts/        second_opinion.py, comment_check.py, size_check.py
 ```
 
-A run loads one skill plus `core.md` and `code.md`: about 2,000 words.
+A build loads its skill, `core.md`, `code.md`, the two templates and keel-review: about 3,800 words. Each agent it starts reads only its role and `code.md`.
 
 ## Install
 
@@ -60,7 +60,7 @@ It only creates symlinks, and never replaces a file or link it did not make.
 
 ## The second opinion
 
-`second_opinion.py` runs the reviewer (or a brainstorm partner) on another vendor's CLI. It runs in a throwaway clone with no remote, holding your uncommitted and untracked work as one snapshot commit. The reviewer can run, edit, stash or commit anything there without touching your repository. Ignored files such as `.env` are not copied. Each CLI runs with browser opening turned off, so a missing login fails instead of opening a sign-in page. `--no-repo` runs it in an empty folder, for brainstorming before a repo exists.
+`second_opinion.py` runs the reviewer (or a brainstorm partner) on another vendor's CLI. It runs in a throwaway clone with no remote, holding your uncommitted and untracked work as one snapshot commit. The reviewer can run, edit, stash or commit anything there without touching your repository. Ignored files such as `.env` are not copied. Each CLI runs with browser opening turned off, so a missing login fails instead of opening a sign-in page. `--no-repo` runs it in an empty folder, for brainstorming before a repo exists. `--prepare` only makes the copy and prints its path, for a subagent reviewer to work in.
 
 ```bash
 python3 skills/keel/scripts/second_opinion.py --role reviewer \
@@ -89,8 +89,8 @@ It lists every comment the change adds (committed, uncommitted and untracked) by
 ## File size
 
 ```bash
-python3 skills/keel/scripts/size_check.py                     # files the change grew past 500 lines, or by 200+ lines
-python3 skills/keel/scripts/size_check.py --max-lines 800     # a repo with a different norm
+python3 skills/keel/scripts/size_check.py                     # files the change grew past 1000 lines, or by 200+ lines
+python3 skills/keel/scripts/size_check.py --max-lines 600     # a repo with a stricter norm
 ```
 
 New files only need to stay under the limit. Like the comment check, it is a report, not a gate.
