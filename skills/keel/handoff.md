@@ -1,6 +1,6 @@
 # Handoff template
 
-The owner reads this instead of the whole diff. It tells them what works, how that was proven, and which few places deserve their eyes. Write it to `.keel/<slug>/handoff.md` and send it in the reply. Copy from the line below.
+The owner reads this instead of the whole diff: what works, how it was proven, and the few places worth their eyes. Write it to `.keel/<slug>/handoff.md` and send it in the reply. Copy from the line below.
 
 ---
 
