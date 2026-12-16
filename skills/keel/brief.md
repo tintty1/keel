@@ -17,7 +17,7 @@ Examples the owner can judge without reading code. Each one becomes a check that
 1. <Given ..., when ..., then ... in the user's terms.> Check: <the command, request or UI flow that proves it where the user reaches it, not a unit test>
 2. ...
 
-<Three to seven. Include the one failure that would ruin the feature, such as "a retried payment is charged once".>
+<Three to seven. Include the one failure that would ruin the feature, such as "a retried payment is charged once", and at least one example of how it feels to use: what the user sees while it loads, when it fails, when there is nothing yet. For a library or CLI, the first call a developer writes.>
 
 ## Decisions for you
 

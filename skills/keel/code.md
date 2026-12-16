@@ -64,6 +64,7 @@ When your own code needs a comment to be understood, rename or reshape the code 
 ## Errors
 
 - No swallowed errors, no catch-all that hides a failure, no fallback that masks a bug.
+- An error a user or caller sees says what went wrong and what to do next.
 - Guard only against states that can really happen.
 
 ## Before you call it done

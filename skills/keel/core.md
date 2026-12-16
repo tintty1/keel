@@ -27,6 +27,10 @@ The owner may not know the field. Ask a decision this way:
 - your pick and the reason,
 - what would make you pick differently.
 
+## Choose for the person using it
+
+When options differ in direction, rank them in this order: correct and safe, then the experience of the person using it, then how easy it is to build. That person is the end user in a product, and the developer calling it in a library, API or CLI. Pick the option that is better to use even when it costs more to build, and say so in the brief. Follow the patterns the product already has before inventing new ones.
+
 ## Look for prior art
 
 Before inventing a solution to an unfamiliar or complex problem (a parser, sync and conflict resolution, scheduling, retries and rate limits, an auth flow, a file format, a tricky algorithm), look at up to five projects that already solved it, and read the source of the best two: `gh search repos`, `gh search code`, the package registry, the web when the harness has it.

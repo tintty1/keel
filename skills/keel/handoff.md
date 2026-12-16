@@ -8,7 +8,7 @@ The owner reads this instead of the whole diff. It tells them what works, how th
 
 ## Result
 
-<Two or three lines: what works now, and what does not.>
+<Two or three lines: what works now, what does not, and how it feels to use, from the verifier's friction list.>
 
 ## Proof
 
