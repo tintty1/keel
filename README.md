@@ -1,6 +1,6 @@
 # keel
 
-A workflow for coding agents that you can trust without reading every line. It works in any harness that reads `SKILL.md` skills: Claude Code, Codex, opencode, Gemini CLI and others. There are no hooks and no harness-specific agent files. Agents are plain role briefs any subagent can read, and the two helper scripts are Python with no dependencies.
+A workflow for coding agents that you can trust without reading every line. It works in any harness that reads `SKILL.md` skills: Claude Code, Codex, opencode, Gemini CLI and others. There are no hooks and no harness-specific agent files. Agents are plain role briefs any subagent can read, and the helper scripts are Python with no dependencies.
 
 ## The idea
 
@@ -16,7 +16,7 @@ The rest:
 
 - **One checkpoint.** You approve the brief, and the agents run to the end. Anything reversible gets decided and logged, never asked mid-run.
 - **Proof, not reports.** The agent that verifies never wrote the code. Each check is seen failing once, on the base commit or with the feature off.
-- **Spikes, not questions.** When something can be settled by a run (how a library behaves, which of two approaches works), the agent spends up to 15 minutes trying it instead of asking you.
+- **Spikes, not questions.** When something can be settled by a run (how a library behaves, which of two approaches works), the agent tries it in up to three runs instead of asking you. It names the decision first, writes down what it expects, and logs a guess it could not settle.
 - **Clean code.** No comments that narrate code, tell history, or cite the plan, a spec or a step. A cleaner pass removes them, and `comment_check.py` finds them. Plan ids live in `.keel/`, commits and PRs, never in code.
 - **Refactor instead of routing around.** "Small" means the least code to read afterwards, not the fewest changed lines. When the code fights the change, it gets refactored first in its own commit. A workaround is allowed only for a cause outside the repo or too big for the change, and it is listed under Debt in the handoff. A file near 1000 lines gets no new job, and `size_check.py` lists the files a change grew past that.
 - **Ceremony scales with undo cost.** Small changes skip the brief. Risky ones (money, auth, migrations, concurrency, public APIs) get two reviewers.
@@ -40,7 +40,7 @@ skills/keel/
   brief.md        brief template
   handoff.md      handoff template
   roles/          builder, verifier, reviewer, cleaner
-  scripts/        second_opinion.py, comment_check.py, size_check.py
+  scripts/        second_opinion.py, comment_check.py, size_check.py, cochange.py, knockout.py
 ```
 
 A build loads its skill, `core.md`, `code.md`, the two templates and keel-review: about 3,800 words. Each agent it starts reads only its role and `code.md`.
@@ -94,6 +94,18 @@ python3 skills/keel/scripts/size_check.py --max-lines 600     # a repo with a st
 ```
 
 New files only need to stay under the limit. Like the comment check, it is a report, not a gate.
+
+## Investigating code
+
+Both are optional. An agent reaches for them when it does not know what some code is for.
+
+```bash
+python3 skills/keel/scripts/cochange.py src/billing/invoice.py         # files that change in the same commits
+python3 skills/keel/scripts/knockout.py src/billing/invoice.py:40-52 -- npm test
+python3 skills/keel/scripts/knockout.py app.py:88 --replace "return None" --out .keel/x/k1.txt -- pytest -q
+```
+
+The knockout runs the check once as is and once with the lines removed, in a copy of the repo with your uncommitted work and linked dependency folders. Exit 0 means the check went red, so something depends on the lines; 1 means nothing noticed. Replace a whole block body with a no-op instead of deleting it, or the syntax error turns every check red.
 
 ## Tests
 

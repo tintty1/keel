@@ -32,3 +32,5 @@ Open that skill's `SKILL.md` in the sibling folder (such as `../keel-build/SKILL
 - `scripts/second_opinion.py`: runs a prompt on another vendor's CLI in a throwaway clone of the repo.
 - `scripts/comment_check.py`: lists the comments a diff adds and flags those that cite the plan or narrate history.
 - `scripts/size_check.py`: lists the files a change grew past a healthy size.
+- `scripts/cochange.py`: lists the files that change in the same commits as one file.
+- `scripts/knockout.py`: deletes or replaces lines in a throwaway copy and runs a check, to see what depends on them.

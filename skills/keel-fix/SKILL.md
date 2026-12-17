@@ -21,7 +21,7 @@ If it will not reproduce, tighten the conditions, add logging, or build the inpu
 
 ## 3. Root cause
 
-For a bug in or near a library, first search its issue tracker and changelog for a known fix or a documented workaround. List the hypotheses. Each round, run the experiment that rules out the most: a log line, `git bisect`, knocking code out, a working input next to a failing one. Name the first place the system goes wrong, with the evidence and `path:line`. A guard is a fix only when the state it guards against is legitimate.
+For a bug in or near a library, first search its issue tracker and changelog for a known fix or a documented workaround. List the hypotheses and what each predicts. Each round, run the experiment that rules out the most: a log line, `git bisect`, knocking code out (`<keel>/scripts/knockout.py`), a working input next to a failing one. Name the first place the system goes wrong, with the evidence and `path:line`. A guard is a fix only when the state it guards against is legitimate.
 
 After two failed fixes for the same symptom, stop and test their shared premise (core.md, When something keeps failing).
 

@@ -12,7 +12,9 @@ State the size of build, fix and refactor work, and why, in your first message. 
 
 ## Decide or ask
 
-Decide, and log under "Decided for you", what a senior engineer would pick 9 times in 10, what is cheap to undo, and what a run can settle. When two approaches seem possible, or you are unsure how a library or API behaves, spike it in a scratch folder: a throwaway script, at most three runs. Keep the result, delete the spike.
+Decide, and log under "Decided for you", what a senior engineer would pick 9 times in 10, what is cheap to undo, and what a run can settle.
+
+When you are unsure (which of two approaches, how a library or API behaves, what some code is for), name the decision the answer serves. If no answer would change it, pick and move on. Otherwise spike it in a scratch folder: a throwaway script, or a knockout (`scripts/knockout.py` deletes lines in a copy and runs a check; nothing red means dead or untested, so look for crons, flags and other callers first). `scripts/cochange.py <file>` lists the files that change with it, which often share a rule nobody wrote down. Write what you expect before each run. A surprise means you misread the code. At most three runs. Still unsure: take the option cheapest to undo and log it as a `guess`, under Open when it is costly if wrong. Keep the result, delete the spike.
 
 Ask only about product direction with no sensible default, an action that is hard to undo or leaves the machine (deploy, deleting data, force-pushing a shared branch, messaging someone, spending money), or a contradiction between the owner's words and the code. Ask all questions together at the checkpoint, never one at a time mid-run.
 

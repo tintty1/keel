@@ -15,7 +15,7 @@ What the code does, every caller (search the whole repo, including scripts, conf
 
 ## 2. Pin the behavior
 
-Where tests are thin (a public function of the target that no test calls, or the coverage report when the repo has one), first add characterization tests. They call the public surface with real inputs and assert today's outputs, bugs included. Commit them before any move. They pass before and after the refactor.
+Where tests are thin (a public function of the target that no test calls, or the coverage report when the repo has one), first add characterization tests. They call the public surface with real inputs and assert today's outputs, bugs included. See each one fail once on a planted bug. Commit them before any move. They pass before and after the refactor.
 
 ## 3. Target shape
 
