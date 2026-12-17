@@ -102,10 +102,17 @@ Both are optional. An agent reaches for them when it does not know what some cod
 ```bash
 python3 skills/keel/scripts/cochange.py src/billing/invoice.py         # files that change in the same commits
 python3 skills/keel/scripts/knockout.py src/billing/invoice.py:40-52 -- npm test
-python3 skills/keel/scripts/knockout.py app.py:88 --replace "return None" --out .keel/x/k1.txt -- pytest -q
+python3 skills/keel/scripts/knockout.py app.py:88 --replace "return None" --out .keel/x/k1.txt -- uv run pytest -q
 ```
 
-The knockout runs the check once as is and once with the lines removed, in a copy of the repo with your uncommitted work and linked dependency folders. Exit 0 means the check went red, so something depends on the lines; 1 means nothing noticed. Replace a whole block body with a no-op instead of deleting it, or the syntax error turns every check red.
+The knockout runs the check as is, then with the lines removed, in a copy of the repo with your uncommitted work. When both pass, it runs once more with the whole file broken, to prove the check reads that file at all.
+
+- Exit 0: the result changed. A passing check went red, so something depends on the lines, or a failing repro went green, so the failure depends on them.
+- Exit 1: nothing noticed, though the check reads the file. The code is dead or untested.
+- Exit 2: bad input, or the check fails with and without the lines.
+- Exit 3: no evidence. The check passes even with the file broken: an editable install, a workspace link, an absolute path or `| tail` hid it.
+
+`node_modules` is rebuilt in the copy as links to your packages, so an install or clean in the check cannot touch yours. Virtualenvs are not copied: use `uv run pytest` or a check that installs first. Replace a whole block body with a no-op instead of deleting it, or the syntax error turns every check red. Both scripts need git; knockout needs a POSIX shell.
 
 ## Tests
 

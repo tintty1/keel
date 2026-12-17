@@ -2,8 +2,9 @@
 """List the files that change in the same commits as one file.
 
 Files that keep changing together often share a rule nobody wrote down: change
-one, check the others. Merges and commits touching more than --max-files files
-(formatting, renames, vendoring) are skipped as noise.
+one, check the others. The file's history follows its renames. Merges and
+commits touching more than --max-files files (formatting, renames, vendoring)
+are skipped as noise, and partners that no longer exist are left out.
 
 Usage:
   cochange.py <file> [--limit 300] [--max-files 40] [--top 10] [--json]
@@ -20,19 +21,22 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from second_opinion import Failure, git_text
+from second_opinion import Failure, git, git_text
 
 MARK = "@@keel-commit@@"
 
 
 def partners(top: Path, path: str, limit: int, max_files: int) -> tuple[int, int, list[tuple[str, int]]]:
     """(commits used, commits skipped, [(file, times changed together)]), most often first."""
-    out = git_text(top, "-c", "core.quotePath=false", "log", "--no-merges", f"-n{limit}", "--full-diff",
-                   f"--format=tformat:{MARK}", "--name-only", "--", path)
+    quiet = ("-c", "core.quotePath=false")
+    names = {path, *filter(None, git_text(top, *quiet, "log", "--follow", "--format=", "--name-only", "--", path).split("\n"))}
+    out = git_text(top, *quiet, "log", "--no-merges", f"-n{limit}", "--full-diff",
+                   f"--format=tformat:{MARK}", "--name-only", "--", *sorted(names))
     commits = [set(filter(None, chunk.split("\n"))) for chunk in out.split(MARK)]
     commits = [files for files in commits if files]
     used = [files for files in commits if len(files) <= max_files]
-    counts = Counter(name for files in used for name in files if name != path)
+    present = set(os.fsdecode(n) for n in git(top, "ls-files", "-z").split(b"\0") if n)
+    counts = Counter(name for files in used for name in files if name not in names and name in present)
     ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
     return len(used), len(commits) - len(used), ranked
 

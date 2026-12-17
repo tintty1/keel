@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import os
 import unittest
 
 from helpers import commit_file, git, new_repo
@@ -37,6 +38,29 @@ class Partners(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual((found["commits"], found["skipped"]), (4, 1))
         self.assertEqual(found["partners"], [{"file": "b.py", "together": 3}])
+
+    def test_follows_renames_and_drops_partners_that_are_gone(self):
+        (self.repo / "lib").mkdir()
+        git(self.repo, "mv", "a.py", "lib/a.py")
+        git(self.repo, "rm", "-q", "b.py")
+        git(self.repo, "commit", "-q", "-m", "move a, drop b")
+        commit_file(self.repo, "lib/a.py", "a moved\n")
+        (self.repo / "lib" / "a.py").write_text("again\n")
+        (self.repo / "c.py").write_text("c again\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "a and c")
+        before = os.getcwd()
+        os.chdir(self.repo / "lib")
+        self.addCleanup(os.chdir, before)
+        code, out = self.run_main("a.py", "--json")
+        found = json.loads(out)
+        self.assertEqual(found["file"], "lib/a.py")
+        self.assertEqual(found["commits"], 7)
+        self.assertEqual(found["partners"], [{"file": "c.py", "together": 1}])
+
+    def test_top_limits_the_list(self):
+        code, out = self.run_main(str(self.repo / "a.py"), "--top", "0", "--json")
+        self.assertEqual(json.loads(out)["partners"], [])
 
     def test_file_never_committed_is_an_error(self):
         code, _ = self.run_main(str(self.repo / "nope.py"))

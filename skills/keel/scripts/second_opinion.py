@@ -250,9 +250,9 @@ def kill_group(process: subprocess.Popen) -> None:
     process.wait()
 
 
-def remove_stale_copies(tmp: Path, now: float) -> None:
+def remove_stale_copies(tmp: Path, now: float, prefix: str = PREFIX) -> None:
     """Copies left by a run that was killed with SIGKILL, which no cleanup can catch."""
-    for old in tmp.glob(f"{PREFIX}*"):
+    for old in tmp.glob(f"{prefix}*"):
         try:
             if now - old.stat().st_mtime > STALE_AFTER:
                 shutil.rmtree(old, ignore_errors=True)

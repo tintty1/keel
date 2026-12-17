@@ -11,7 +11,7 @@ Behavior does not change. A bug or behavior change found on the way is a separat
 
 ## 1. Map
 
-What the code does, every caller (search the whole repo, including scripts, configs and tests), and which tests cover it. For a large file, list its jobs: the groups of functions that change together and share state.
+What the code does, every caller (search the whole repo, including scripts, configs and tests), and which tests cover it. For a large file, list its jobs: the groups of functions that change together and share state. `<keel>/scripts/cochange.py <file>` lists the files that change with it, which often share a rule nobody wrote down.
 
 ## 2. Pin the behavior
 
