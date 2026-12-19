@@ -43,7 +43,7 @@ skills/keel/
   scripts/        second_opinion.py, comment_check.py, size_check.py, cochange.py, knockout.py
 ```
 
-A build loads its skill, `core.md`, `code.md`, the two templates and keel-review: about 3,800 words. Each agent it starts reads only its role and `code.md`.
+A build loads its skill, `core.md`, `code.md`, the two templates and keel-review: about 4,100 words. Each agent it starts reads only its role and `code.md`.
 
 ## Install
 

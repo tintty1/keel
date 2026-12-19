@@ -47,4 +47,4 @@ The places where judgment went in. At most seven.
 
 ## Open
 
-<What waits on the owner, or "Nothing.">
+<What waits on the owner, including problems found outside the task, or "Nothing.">

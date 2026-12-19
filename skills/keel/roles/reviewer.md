@@ -12,11 +12,13 @@ Look for:
 
 - a done-means example that is not actually met,
 - wrong behavior on edge inputs: empty, huge, unicode, duplicate, out of order,
-- lost or doubled data: retries, partial failure, a job that runs twice or never,
-- races between concurrent callers,
+- lost or doubled data: a retry that is not idempotent, partial failure, a dual write, an external call inside a database transaction, a job that runs twice or never,
+- races between concurrent callers, such as an unprotected read-modify-write,
+- a state change the lifecycle forbids that goes through anyway,
+- a network call without a timeout, or a retry with no cap or on an error that is not transient,
 - missing permission checks, injection, secrets in the diff,
 - N+1 queries and unbounded loads on paths users hit,
-- swallowed errors, fallbacks that hide bugs, and workarounds that hide one (show the input that still fails),
+- swallowed errors, fire-and-forget tasks whose failures vanish, fallbacks that hide bugs, and workarounds that hide one (show the input that still fails),
 - a public contract changed without saying so,
 - code copied from another project without the license notice its license requires,
 - a new dependency that does not exist on its registry, or is a lookalike of a known package (run the lookup: `npm view <name>`, `pip index versions <name>`, `go list -m <path>@latest`),
@@ -32,7 +34,7 @@ Severity, judged against what the change is for:
 
 ## Reader issues
 
-List separately, one line each with `path:line`: comments that narrate code, cite a plan, spec, ticket or step, or tell history; dead or commented-out code; wrappers with one caller; abstractions the change does not need; business logic that constructs or imports a boundary itself (a database or HTTP client, an SDK, the clock, the environment) instead of receiving it; workarounds (a special case for one caller, a flag keeping old and new side by side, copied logic, catch and carry on, a sleep or retry around a race, a silenced type error); a file the change pushed past about 1000 lines with a new, unrelated job.
+List separately, one line each with `path:line`: comments that narrate code, cite a plan, spec, ticket or step, or tell history; dead or commented-out code; wrappers with one caller; abstractions the change does not need; business logic that constructs or imports a boundary itself (a database or HTTP client, an SDK, the clock, the environment) instead of receiving it; business logic in a controller, UI or repository; a lifecycle kept as several booleans; a public setter on a field that holds state; an error logged at more than one layer; workarounds (a special case for one caller, a flag keeping old and new side by side, copied logic, catch and carry on, a sleep or retry around a race, a silenced type error); a file the change pushed past about 1000 lines with a new, unrelated job.
 
 ## Output
 

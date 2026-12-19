@@ -7,12 +7,20 @@ Code reads like a careful engineer wrote it, in fewer lines than you first thoug
 - Name the data first: the types, the state, and who owns each piece. One owner per piece of state, one way to do each task.
 - When two shapes are possible, sketch both as signatures and keep the one where callers need to know least.
 - Repeated branching on the same condition is a missing type, table or state machine.
+- A lifecycle is one enum or union, never a set of booleans.
+
+## One home for business logic
+
+- Business logic lives in the domain model. Controllers and UI only map input and output, and repositories only persist.
+- Enforce each invariant in the domain model, backed by a database constraint where the database can express it. Never in a caller, and never only in a comment.
+- No public setter on a field that holds state. Change it through an intent method, such as `order.cancel()`, that rejects a transition the lifecycle does not allow.
 
 ## Small, and shaped right
 
 - Small means the least code to read afterwards, not the fewest changed lines. Fit the change as if the design had planned for it.
 - Delete before you add. No option, flag, layer or wrapper the task does not need today.
 - Make the change easy, then make the easy change. When the code you touch fights the change (a function doing three jobs, copied logic, a file of unrelated things), refactor just that code first, in its own commit, behavior unchanged and tests green.
+- Stay in the task. A problem in code the change does not touch goes under Open in the handoff, not into the diff.
 - A file near 1000 lines, or one doing unrelated jobs, gets no new job. Put the new code in its own module, or split the file first when that is cheap. The same goes for a function past about 100 lines. `scripts/size_check.py` lists the files a change grew past 1000 lines, or by 200 lines or more.
 - No new dependency when the language, the repo or an existing dependency does the job. Before adding one, check that its registry has that exact name and that it is the widely used package (repository, maintainer, downloads). Agents invent plausible names.
 
@@ -60,12 +68,23 @@ Never:
 
 ## Errors
 
-- No swallowed errors, catch-alls that hide failures, or fallbacks that mask bugs.
+- No swallowed errors, catch-alls that hide failures, or fallbacks that mask bugs. Handle an error, rethrow it with context, or translate it into the caller's terms.
+- Log an error once, where it is finally handled (a request handler, a job runner), not at every layer it passes through.
 - An error a user or caller sees says what went wrong and what to do next.
 - Guard only against states that can really happen.
+
+## Retries, races and crashes
+
+- No unprotected read-modify-write. Use an atomic conditional update, optimistic locking or a unique index.
+- No call to an external service inside a database transaction.
+- Anything that can be retried (a request, a message, a payment) is idempotent: running it twice does what running it once does.
+- No dual writes: never write to the database and send to a queue or service as two separate steps. Write the message to an outbox in the same transaction and send it from there.
+- No fire-and-forget. Await every task you start, or hand it to something that does. Cap parallelism, and pass cancellation through.
+- Every network call has a timeout. Retry only transient errors on idempotent operations, with exponential backoff, jitter and a cap on attempts.
 
 ## Before you call it done
 
 - No debug output, dead or commented-out code, or TODO without an owner.
 - The repo's format, lint, typecheck and tests pass.
 - Every done-means check passes on the real surface.
+- Each write or job the change adds leaves the data correct when it runs twice, when two run at once, and when it crashes halfway.
