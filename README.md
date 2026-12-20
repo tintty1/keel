@@ -8,7 +8,7 @@ You can't review thousands of generated lines, so keel changes what you review:
 
 | Instead of | You review |
 |---|---|
-| A long plan full of choices you can't judge | A one-screen **brief**: the goal in the agent's words, 3–7 "done means" examples you can judge without code, and only the decisions that need you, each explained in plain words with a recommendation |
+| A long plan full of choices you can't judge | A one-screen **brief**: the goal in the agent's words, 3–7 "done means" examples you can judge without code, one of them what must not change, and only the decisions that need you, each explained in plain words with a recommendation |
 | The whole diff | A **handoff**: proof that each example passes on the real app or CLI, the few `path:line` spots where judgment went in, and what was decided for you |
 | Review loops that never end | Findings from another vendor's model, each with a command that reproduces it. Round 2 only checks the fixes, and lows become follow-ups |
 

@@ -17,7 +17,7 @@ Examples the owner can judge without reading code. Each becomes a check that run
 1. <Given ..., when ..., then ... in the user's terms.> Check: <the command, request or UI flow that proves it where the user reaches it, not a unit test>
 2. ...
 
-<Three to seven. Include the one failure that would ruin the feature, such as "a retried payment is charged once", and at least one example of how it feels to use: what the user sees while it loads, when it fails, when there is nothing yet. For a library or CLI, the first call a developer writes.>
+<Three to seven. Include the one failure that would ruin the feature, such as "a retried payment is charged once", and at least one example of how it feels to use: what the user sees while it loads, when it fails, when there is nothing yet. For a library or CLI, the first call a developer writes. Include at least one example of what must not change, such as "text output stays byte-identical" or "existing invoices keep their totals", with a check that runs on the base and the head. A journey in `VERIFY.md` that the change could break counts.>
 
 ## Decisions for you
 

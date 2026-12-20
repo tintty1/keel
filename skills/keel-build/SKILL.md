@@ -17,7 +17,7 @@ Read `../keel/core.md`, then `../keel/code.md`.
 
 Size the work (core.md). If keel-think already wrote `.keel/<slug>/brief.md`, start from it.
 
-- **Small**: tell the owner in three lines what you will do and what done means. Build it yourself on a branch (core.md, Branch and base), verify it once on the real surface, run `comment_check.py` and `size_check.py`, and report in five lines: what changed, the proof, and Debt. Skip steps 3 to 5.
+- **Small**: tell the owner in three lines what you will do, what done means and what stays the same. Build it yourself on a branch (core.md, Branch and base), verify it once on the real surface, run `comment_check.py` and `size_check.py`, and report in five lines: what changed, the proof, and Debt. Skip steps 3 to 5.
 - **Medium or risky**: write `.keel/<slug>/brief.md` from `../keel/brief.md`. Before slicing, write `.keel/<slug>/notes.md` for the agents: the data shape (types, state owners, public signatures), where new code lives (a new module, not the biggest file nearby), any refactor that makes the change easy (first, in its own commit), the files and the order. Slices follow the shape, not the other way round.
 
 Send the whole brief and wait for the owner's go. This is the only stop. Apply their edits to Done means word for word.
