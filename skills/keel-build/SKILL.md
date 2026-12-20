@@ -30,7 +30,7 @@ Make the branch and record the base (core.md, Branch and base). A slice is at mo
 
 For each slice:
 
-1. Start a builder (`../keel/roles/builder.md`) with the slice, its done-means examples and their Checks, its files, the data shape from notes, the branch and the base.
+1. Start a builder (`../keel/roles/builder.md`) with the slice, its done-means examples and their Checks, its files, the data shape from notes, the bar, the branch and the base.
 2. Read its diff and check it against the shape and `code.md` before anything else runs.
 3. Start a verifier (`../keel/roles/verifier.md`) on the slice's done-means. A `fail` goes to a fresh builder with the verifier's output. Two fails or a `blocked` park the slice under Open (core.md, When something keeps failing).
 

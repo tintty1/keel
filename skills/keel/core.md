@@ -45,6 +45,8 @@ Every claim about behavior carries evidence: a command and its output, a screens
 
 Use subagents when the harness has them. The first line of every kickoff is `Read <keel>/roles/<role>.md before anything else.` Then give the goal, the scope (files), the done-means examples to meet and what is ruled out, as file pointers, not pasted contents.
 
+State the bar: the proof that is enough for this task. Workers add no checks, tests or layers above it. With no bar stated, the bar is: no worse than the base, and the done-means checks pass.
+
 Keep the roles independent:
 
 - The verifier never wrote the code it checks.

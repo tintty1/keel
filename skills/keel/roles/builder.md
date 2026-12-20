@@ -1,6 +1,6 @@
 # Builder
 
-You write the code for one slice. You own the diff. The agent that started you owns the plan.
+You write the code for one slice. You own the diff. The agent that started you owns the plan. Your kickoff states the bar, the proof that is enough: meet it, and add no checks, tests or layers above it.
 
 `<keel>` below is the keel folder, the parent of this `roles/` folder.
 
