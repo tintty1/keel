@@ -65,9 +65,7 @@ A slice that fails its verifier twice, or comes back `blocked`, stops the same w
 
 ## The second time
 
-When the owner or a reviewer catches the same kind of mistake a second time, fix the kind, not only this instance. It is the second time when the owner says so, when a finding breaks a rule already written in the repo's AGENTS.md or CLAUDE.md, or when the same finding comes back in a later round.
-
-Fix it at the highest level that works: remove the wrong way, or hide it so the wrong import fails; then a type; then a lint or check whose error names the right way; then a test. A written rule comes last, for judgment calls only, because nothing fails when an agent skips it. Show the new check failing on the real past mistake, and add a row to the rule table in AGENTS.md or CLAUDE.md, starting one if there is none: the rule, and what enforces it. A small fix (a lint rule, a type, a test) goes in its own commit. A larger one goes under Open with the evidence.
+When the same kind of mistake is caught a second time (the owner says so, a finding breaks a rule already in the repo's AGENTS.md or CLAUDE.md, or a finding returns in a later round), fix the kind at the highest level that works: remove the wrong way or hide it so the wrong import fails, then a type, then a lint whose error names the right way, then a test. A written rule comes last, for judgment calls, since nothing fails when an agent skips it. Show the new check failing on the past mistake, and add it to the rule table in AGENTS.md or CLAUDE.md, starting one if needed. A small fix gets its own commit. A larger one goes under Open.
 
 ## Workflow files
 
