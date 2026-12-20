@@ -36,14 +36,13 @@ For each slice:
 
 If the brief proves wrong mid-build, decide and log a change that is reversible and inside the goal. A change to what the owner approved parks that slice under Open while you finish the others.
 
-## 4. Review
+## 4. Review and clean
 
-Run keel-review on the whole branch.
+Commit and start keel-review round 1 on the whole branch in the background. Once its copy exists (`second_opinion.py` prints `copy made`, or `--prepare` prints a path), run a cleaner (`../keel/roles/cleaner.md`) on the branch meanwhile: it changes no behavior. When both finish, triage as keel-review says, skipping reader issues the cleaner fixed.
 
-## 5. Clean and hand off
+## 5. Hand off
 
-1. Start a cleaner (`../keel/roles/cleaner.md`) on the branch.
-2. A verifier reruns every done-means check once at the final commit.
-3. Write `.keel/<slug>/handoff.md` from `../keel/handoff.md` and send it.
+1. A verifier reruns every done-means check once at the final commit.
+2. Write `.keel/<slug>/handoff.md` from `../keel/handoff.md` and send it.
 
 Open PRs only when the owner asked: one per slice, stacked in slice order. Each body is the handoff's Result, Proof and Read these sections for that slice.

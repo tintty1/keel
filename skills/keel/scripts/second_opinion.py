@@ -12,7 +12,9 @@ and untracked work as one snapshot commit, every local branch, and the .keel
 folder. The agent can run, edit, stash or commit anything there without
 touching your repository. Other ignored files (.env, node_modules) are not
 copied. The copy is deleted afterwards unless --keep. --prepare only makes the
-copy and prints its path, for a subagent to work in. With --no-repo the agent
+copy and prints its path, for a subagent to work in. Otherwise the first line
+of output says the copy is made, so the repository is free to change again
+while the agent works. With --no-repo the agent
 runs in an empty folder, for questions that need no code.
 
 Without --cli or --cmd, the first installed CLI in this order is used, skipping
@@ -309,6 +311,7 @@ def main(argv: list[str] | None = None) -> int:
             space.path.mkdir()
         else:
             space = make_snapshot(args.repo.resolve(), scratch)
+            print(f"copy made, snapshot {space.snapshot[:12]}", flush=True)
         prompt = build_prompt(args.prompt, args.role, space)
         inv = (Invocation(label, [args.cmd], prompt, shell=True) if cli is None
                else invocation(cli, prompt, args.model, space.path))

@@ -27,7 +27,7 @@ The rest:
 
 | Skill | For |
 |---|---|
-| `/keel-build` | A new project or a feature. Brief, checkpoint, slices built and verified, review, cleanup, handoff |
+| `/keel-build` | A new project or a feature. Brief, checkpoint, slices built and verified, review and cleanup side by side, handoff |
 | `/keel-fix` | A bug, slow path or security hole. Reproduce, rule out hypotheses, fix at the root, show the repro flip. "Diagnose only" stops before the fix |
 | `/keel-explain` | How or why something works. A 3-line answer, then one example walked through the code with `file:line`, terms defined, diagrams built up |
 | `/keel-think` | Brainstorm an idea. Framing, 3–5 real options including doing nothing, a pick, a spike, and a brief for `/keel-build` |
@@ -63,7 +63,7 @@ It only creates symlinks, and never replaces a file or link it did not make.
 
 ## The second opinion
 
-`second_opinion.py` runs the reviewer (or a brainstorm partner) on another vendor's CLI. It runs in a throwaway clone with no remote, holding your uncommitted and untracked work as one snapshot commit. The reviewer can run, edit, stash or commit anything there without touching your repository. Ignored files such as `.env` are not copied. Each CLI runs with browser opening turned off, so a missing login fails instead of opening a sign-in page. `--no-repo` runs it in an empty folder, for brainstorming before a repo exists. `--prepare` only makes the copy and prints its path, for a subagent reviewer to work in.
+`second_opinion.py` runs the reviewer (or a brainstorm partner) on another vendor's CLI. It runs in a throwaway clone with no remote, holding your uncommitted and untracked work as one snapshot commit. The reviewer can run, edit, stash or commit anything there without touching your repository. Ignored files such as `.env` are not copied. Each CLI runs with browser opening turned off, so a missing login fails instead of opening a sign-in page. `--no-repo` runs it in an empty folder, for brainstorming before a repo exists. `--prepare` only makes the copy and prints its path, for a subagent reviewer to work in. Otherwise the first line of output is `copy made`, after which your repository is free to change while the reviewer works.
 
 ```bash
 python3 skills/keel/scripts/second_opinion.py --role reviewer \

@@ -207,6 +207,16 @@ class RunsEndToEnd(WithRepo):
         with self.assertRaises(ProcessLookupError):
             os.kill(int(marker.read_text()), 0)
 
+    def test_says_when_the_copy_is_made_before_the_answer(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = so.main(["--repo", str(self.repo), "--prompt", str(self.prompt), "--out", str(self.out),
+                            "--cmd", "cat >/dev/null; echo ok"])
+        lines = out.getvalue().splitlines()
+        self.assertEqual(code, 0)
+        self.assertTrue(lines[0].startswith("copy made, snapshot "), lines)
+        self.assertIn("answered", lines[-1])
+
     def test_prepare_makes_a_copy_and_keeps_it(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
