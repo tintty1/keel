@@ -1,6 +1,6 @@
 ---
 name: keel-review
-description: Use when the owner types /keel-review, when a keel build or fix is ready for review, or when the owner asks to review a change or a teammate's PR. Another vendor's model tries to break the change, findings count only with a command that shows them, accepted ones are fixed in rounds that end on their own, and a teammate's PR gets a read-only review with comments drafted, not posted.
+description: Use when the owner types /keel-review, when a keel build or fix is ready for review, or when the owner asks to review a change or a teammate's PR. A fresh agent that shares none of the builder's context tries to break the change, findings count only with a command that shows them, accepted ones are fixed in rounds that end on their own, and a teammate's PR gets a read-only review with comments drafted, not posted.
 ---
 
 # keel-review
@@ -15,17 +15,16 @@ In a keel build or fix, commit before each round so the next round can diff from
 
 1. **Intent.** Take it from `.keel/<slug>/brief.md` if there is one, else from the owner's words, the commits and the PR body. Three lines, plus the done-means examples.
 2. **Prompt.** Write `.keel/<slug>/review/r1-prompt.md`: the intent, the done-means, the base and head commits, and the command that shows the diff (`git diff <base>...HEAD`).
-3. **Run it on another vendor:**
+3. **Run it in a fresh context:**
 
    ```
    python3 <keel>/scripts/second_opinion.py --role reviewer \
-     --prompt .keel/<slug>/review/r1-prompt.md --out .keel/<slug>/review/r1.md \
-     --not <your vendor: claude, codex, gemini or opencode>
+     --prompt .keel/<slug>/review/r1-prompt.md --out .keel/<slug>/review/r1.md
    ```
 
    It can take many minutes. Run it in the background when the harness can, else set `--timeout` below your shell's time limit. A shell that killed the command is not a reviewer failure.
 
-   The script prepends `roles/reviewer.md` and runs the reviewer in a throwaway clone that includes uncommitted and untracked files. The answer's header line names the CLI and its exit code. When a CLI fails (login, quota, timeout), the answer holds the end of its log. Rerun with that CLI added to `--not`. For risky work, also run a second vendor, or a fresh subagent on a different model when only one other CLI works. With no other CLI working, follow core.md, Delegate.
+   The script prepends `roles/reviewer.md` and runs Claude Code at high effort in a throwaway clone that includes uncommitted and untracked files, so the reviewer starts with none of your context. The answer's header line names the CLI, model, effort and exit code. When the CLI fails (login, quota, timeout), the answer holds the end of its log: fix the cause and rerun, or follow core.md, Delegate. For risky work, also run a second reviewer with `--effort max` and a prompt aimed at the risk the brief names. Use another vendor's CLI (`--cli codex`) only when the owner asks.
 4. **Triage** every finding yourself by rerunning its `Run:` command. Accept it when the output shows a failure that breaks the intent. A failure the base branch already has is a follow-up, not a fix, unless the change copies it or newly reaches it: run the command on the base to tell. Reject it with the output that disproves it, and for a high, paste both outputs in the handoff. A finding without a run is a question to answer or drop. An answer whose Could not run section covers the change is not a review. Fix the setup (dependencies, a test command in the prompt) and rerun. Rerun the Safe because command too: the fact and how far its proof got go in the handoff.
 5. **Fix** accepted findings, each with its run flipping to pass. Give fixes beyond a few lines to a builder, and the reader issues you agree with to a cleaner.
 
@@ -40,7 +39,7 @@ Hold it only when round 1 accepted a high or a medium. The prompt carries the ro
 - One exception: a high fixed in round 2 gets a third round that checks only that fix. If it still fails, stop and list it under Open.
 - When the same area draws accepted findings in two rounds, stop patching. Question the design there and log the answer.
 
-Record each round in the handoff's Review section: the vendor and model, and what was found, fixed, rejected and deferred.
+Record each round in the handoff's Review section: the CLI, model and effort, and what was found, fixed, rejected and deferred.
 
 ## A teammate's PR
 

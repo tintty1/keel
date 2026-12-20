@@ -1,6 +1,6 @@
 ---
 name: keel-build
-description: Use when the owner types /keel-build, or asks to build a new project or add a feature to an existing codebase. One checkpoint on a one-screen brief, then thin slices verified on the real surface by an agent that did not write them, a review by another vendor's model, cleanup, and a handoff that maps the few places worth reading.
+description: Use when the owner types /keel-build, or asks to build a new project or add a feature to an existing codebase. One checkpoint on a one-screen brief, then thin slices verified on the real surface by an agent that did not write them, a review by a fresh agent with none of the builder's context, cleanup, and a handoff that maps the few places worth reading.
 ---
 
 # keel-build

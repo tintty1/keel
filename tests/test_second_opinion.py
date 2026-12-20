@@ -21,26 +21,44 @@ def which_of(*installed):
 
 
 class ChoosesACli(unittest.TestCase):
-    def test_first_installed_in_order(self):
-        self.assertEqual(so.choose_cli(None, [], which_of("claude", "gemini")), "gemini")
+    def test_claude_by_default_even_with_other_clis_installed(self):
+        self.assertEqual(so.choose_cli(None, which_of("codex", "gemini", "claude", "opencode")), "claude")
 
-    def test_skips_excluded_vendors_and_aliases(self):
-        self.assertEqual(so.choose_cli(None, ["codex", "Gemini-CLI"], which_of("codex", "gemini", "claude")), "claude")
+    def test_another_vendor_only_when_named(self):
+        self.assertEqual(so.choose_cli("Codex-CLI", which_of("codex", "claude")), "codex")
 
-    def test_none_left_is_exit_3(self):
+    def test_no_claude_is_exit_3(self):
         with self.assertRaises(so.Failure) as caught:
-            so.choose_cli(None, ["claude"], which_of("claude"))
+            so.choose_cli(None, which_of("codex", "gemini"))
         self.assertEqual(caught.exception.code, 3)
 
     def test_requested_cli_must_be_installed(self):
         with self.assertRaises(so.Failure):
-            so.choose_cli("codex", [], which_of("gemini"))
-        self.assertEqual(so.choose_cli("claude-code", [], which_of("claude")), "claude")
+            so.choose_cli("codex", which_of("gemini"))
+        self.assertEqual(so.choose_cli("claude-code", which_of("claude")), "claude")
+
+
+class ChoosesAnEffort(unittest.TestCase):
+    def test_claude_reviews_at_high_effort_by_default(self):
+        self.assertEqual(so.choose_effort("claude", None, {}), "high")
+
+    def test_flag_beats_environment_beats_default(self):
+        self.assertEqual(so.choose_effort("claude", None, {"KEEL_SECOND_OPINION_EFFORT": "xhigh"}), "xhigh")
+        self.assertEqual(so.choose_effort("claude", "max", {"KEEL_SECOND_OPINION_EFFORT": "xhigh"}), "max")
+
+    def test_unknown_level_is_refused(self):
+        with self.assertRaises(so.Failure):
+            so.choose_effort("claude", "huge", {})
+
+    def test_other_clis_take_no_effort(self):
+        self.assertIsNone(so.choose_effort("codex", None, {"KEEL_SECOND_OPINION_EFFORT": "max"}))
+        with self.assertRaises(so.Failure):
+            so.choose_effort("codex", "high", {})
 
 
 class BuildsInvocations(unittest.TestCase):
     def test_codex_reads_stdin_and_writes_its_answer_to_a_file(self):
-        inv = so.invocation("codex", "PROMPT", "gpt-x", Path("/s/repo"))
+        inv = so.invocation("codex", "PROMPT", "gpt-x", None, Path("/s/repo"))
         self.assertIn("--skip-git-repo-check", inv.argv)
         self.assertEqual(inv.argv[-1], "-")
         self.assertEqual(inv.stdin, "PROMPT")
@@ -51,14 +69,16 @@ class BuildsInvocations(unittest.TestCase):
     def test_opencode_gets_a_long_prompt_as_a_file(self):
         scratch = Path(tempfile.mkdtemp())
         self.addCleanup(lambda: __import__("shutil").rmtree(scratch))
-        inv = so.invocation("opencode", "P" * 300_000, None, scratch / "repo")
+        inv = so.invocation("opencode", "P" * 300_000, None, None, scratch / "repo")
         prompt_file = Path(inv.argv[inv.argv.index("--file") + 1])
         self.assertEqual(prompt_file.read_text(), "P" * 300_000)
         self.assertLess(sum(len(a) for a in inv.argv), 1000)
 
-    def test_claude_model_flag_comes_before_the_tool_list(self):
-        inv = so.invocation("claude", "PROMPT", "fable", Path("/s/repo"))
+    def test_claude_model_and_effort_come_before_the_tool_list(self):
+        inv = so.invocation("claude", "PROMPT", "fable", "high", Path("/s/repo"))
         self.assertLess(inv.argv.index("--model"), inv.argv.index("--allowedTools"))
+        self.assertEqual(inv.argv[inv.argv.index("--effort") + 1], "high")
+        self.assertLess(inv.argv.index("--effort"), inv.argv.index("--allowedTools"))
 
 
 class WithRepo(unittest.TestCase):

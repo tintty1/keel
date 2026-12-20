@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Run a prompt on another vendor's agent CLI, inside a throwaway copy of the repo.
+"""Run a prompt in a fresh agent that shares none of the caller's context, inside a throwaway copy of the repo.
 
 Usage:
-  second_opinion.py --prompt FILE --out FILE [--role reviewer] [--not claude]
-                    [--cli codex|gemini|claude|opencode | --cmd "SHELL COMMAND"]
-                    [--model MODEL] [--no-repo] [--timeout SECONDS] [--keep]
+  second_opinion.py --prompt FILE --out FILE [--role reviewer]
+                    [--cli claude|codex|gemini|opencode | --cmd "SHELL COMMAND"]
+                    [--model MODEL] [--effort low|medium|high|xhigh|max]
+                    [--no-repo] [--timeout SECONDS] [--keep]
   second_opinion.py --prepare
 
 The copy is a separate clone with no remote, holding HEAD plus the uncommitted
@@ -14,13 +15,14 @@ touching your repository. Other ignored files (.env, node_modules) are not
 copied. The copy is deleted afterwards unless --keep. --prepare only makes the
 copy and prints its path, for a subagent to work in. Otherwise the first line
 of output says the copy is made, so the repository is free to change again
-while the agent works. With --no-repo the agent
-runs in an empty folder, for questions that need no code.
+while the agent works. With --no-repo the agent runs in an empty folder, for
+questions that need no code.
 
-Without --cli or --cmd, the first installed CLI in this order is used, skipping
-those named by --not: codex, gemini, claude, opencode. KEEL_SECOND_OPINION_CMD
-sets a default --cmd: a shell command that reads the prompt on stdin and prints
-the answer. --not does not apply to --cmd.
+The agent is Claude Code (claude -p) unless --cli names another vendor's CLI.
+For claude, --model and --effort pick the model and the effort level, with
+KEEL_SECOND_OPINION_MODEL and KEEL_SECOND_OPINION_EFFORT as defaults; the effort
+is high when neither is set. KEEL_SECOND_OPINION_CMD sets a default --cmd: a
+shell command that reads the prompt on stdin and prints the answer.
 
 Exit codes: 0 answered, 1 the CLI failed, timed out or gave no answer (the
 answer file says which, with the end of the log), 2 bad input or a git error,
@@ -41,7 +43,9 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-ORDER = ("codex", "gemini", "claude", "opencode")
+CLIS = ("claude", "codex", "gemini", "opencode")
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+DEFAULT_EFFORT = "high"
 ALIASES = {"claude-code": "claude", "gemini-cli": "gemini", "codex-cli": "codex"}
 KEEL = Path(__file__).resolve().parent.parent
 CLAUDE_TOOLS = ("Bash", "Read", "Edit", "Write", "Glob", "Grep")
@@ -74,26 +78,37 @@ class Workspace:
     skipped: tuple[str, ...] = ()
 
 
-def choose_cli(requested: str | None, excluded: list[str], which=shutil.which) -> str:
+def choose_cli(requested: str | None, which=shutil.which) -> str:
+    """Claude Code, unless the caller names another vendor's CLI."""
     if requested:
         name = ALIASES.get(requested.lower(), requested.lower())
-        if name not in ORDER:
-            raise Failure(f"unknown CLI {requested!r}; use one of {', '.join(ORDER)} or --cmd")
+        if name not in CLIS:
+            raise Failure(f"unknown CLI {requested!r}; use one of {', '.join(CLIS)} or --cmd")
         if not which(name):
             raise Failure(f"{name} is not on PATH")
         return name
-    skip = {ALIASES.get(n.lower(), n.lower()) for n in excluded}
-    for name in ORDER:
-        if name not in skip and which(name):
-            return name
+    if which("claude"):
+        return "claude"
     raise Failure(
-        "no other vendor's CLI is installed. Use a fresh subagent on a different model "
-        "(keel core.md, Delegate), or pass --cmd.",
+        "claude is not on PATH. Use a fresh subagent working in a copy made by --prepare "
+        "(keel core.md, Delegate), or pass --cli or --cmd.",
         code=3,
     )
 
 
-def invocation(cli: str, prompt: str, model: str | None, workdir: Path) -> Invocation:
+def choose_effort(cli: str, requested: str | None, env) -> str | None:
+    """The effort level for claude: the flag, else the environment, else high. Other CLIs take none."""
+    if cli != "claude":
+        if requested:
+            raise Failure("--effort works only with claude")
+        return None
+    effort = (requested or env.get("KEEL_SECOND_OPINION_EFFORT") or DEFAULT_EFFORT).lower()
+    if effort not in EFFORTS:
+        raise Failure(f"unknown effort {effort!r}; use one of {', '.join(EFFORTS)}")
+    return effort
+
+
+def invocation(cli: str, prompt: str, model: str | None, effort: str | None, workdir: Path) -> Invocation:
     """The command line for one CLI. Files it needs go next to workdir, never inside it."""
     model_flag = {"codex": "-m", "gemini": "-m", "claude": "--model", "opencode": "-m"}[cli]
     with_model = [model_flag, model] if model else []
@@ -106,7 +121,9 @@ def invocation(cli: str, prompt: str, model: str | None, workdir: Path) -> Invoc
     if cli == "gemini":
         return Invocation("gemini", ["gemini", "--yolo", *with_model, "-p", "Do the task above."], prompt)
     if cli == "claude":
-        return Invocation("claude", ["claude", "-p", *with_model, "--allowedTools", *CLAUDE_TOOLS], prompt)
+        with_effort = ["--effort", effort] if effort else []
+        return Invocation("claude", ["claude", "-p", *with_model, *with_effort, "--allowedTools", *CLAUDE_TOOLS],
+                          prompt)
     prompt_file = workdir.parent / "prompt.md"
     prompt_file.write_text(prompt)
     argv = ["opencode", "run", "--auto", *with_model, "--file", str(prompt_file),
@@ -271,12 +288,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--prompt", type=Path, help="file holding the task")
     parser.add_argument("--out", type=Path, help="file to write the answer to")
     parser.add_argument("--role", help="a keel role to prepend, such as reviewer")
-    parser.add_argument("--cli", help="force one CLI: " + ", ".join(ORDER))
+    parser.add_argument("--cli", help="another vendor's CLI instead of claude: " + ", ".join(CLIS))
     parser.add_argument("--cmd", default=os.environ.get("KEEL_SECOND_OPINION_CMD"),
                         help="shell command that reads the prompt on stdin and prints the answer")
-    parser.add_argument("--not", dest="excluded", action="append", default=[],
-                        help="a CLI to skip, usually your own vendor (repeatable)")
-    parser.add_argument("--model", help="model to ask the CLI for")
+    parser.add_argument("--model", help="model to ask the CLI for (claude default: KEEL_SECOND_OPINION_MODEL)")
+    parser.add_argument("--effort", help="claude's effort level: " + ", ".join(EFFORTS) + " (default high)")
     parser.add_argument("--repo", type=Path, default=Path.cwd(), help="any folder in the repository")
     parser.add_argument("--no-repo", action="store_true", help="run in an empty folder; for questions with no code")
     parser.add_argument("--prepare", action="store_true", help="only make the copy, print its path, and keep it")
@@ -301,11 +317,17 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if not args.prompt.is_file():
             raise Failure(f"no prompt file {args.prompt}")
+        model, effort = args.model, None
         if args.cmd and not args.cli:
+            if args.effort:
+                raise Failure("--effort works only with claude, not --cmd")
             label, cli = f"cmd: {args.cmd}", None
         else:
-            cli = choose_cli(args.cli, args.excluded)
+            cli = choose_cli(args.cli)
             label = cli
+            effort = choose_effort(cli, args.effort, os.environ)
+            if cli == "claude":
+                model = model or os.environ.get("KEEL_SECOND_OPINION_MODEL")
         if args.no_repo:
             space = Workspace(scratch / "work")
             space.path.mkdir()
@@ -314,7 +336,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"copy made, snapshot {space.snapshot[:12]}", flush=True)
         prompt = build_prompt(args.prompt, args.role, space)
         inv = (Invocation(label, [args.cmd], prompt, shell=True) if cli is None
-               else invocation(cli, prompt, args.model, space.path))
+               else invocation(cli, prompt, model, effort, space.path))
 
         code, answer, log = run(inv, space.path, args.timeout)
         failed = code != 0 or not answer.strip()
@@ -323,13 +345,14 @@ def main(argv: list[str] | None = None) -> int:
             tail = "\n".join(log.strip().splitlines()[-15:]) or "(the log is empty)"
             answer = f"{answer.strip()}\n\nThe CLI {reason}. The end of its log:\n\n{tail}".strip()
 
-        model = args.model or "default"
+        model = model or "default"
         where = f"head {space.head[:12]}, snapshot {space.snapshot[:12]}" if space.snapshot else "no repo"
-        header = f"<!-- second_opinion: {label}, model {model}, {where}, exit {code} -->"
+        header = f"<!-- second_opinion: {label}, model {model}, effort {effort or 'default'}, {where}, exit {code} -->"
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(f"{header}\n\n{answer.strip()}\n")
         args.out.with_name(args.out.name + ".log").write_text(log)
-        print(f"{label} (model {model}) {'failed' if failed else 'answered'}, exit {code}: {args.out}")
+        print(f"{label} (model {model}, effort {effort or 'default'}) {'failed' if failed else 'answered'},"
+              f" exit {code}: {args.out}")
         if space.skipped:
             print(f"not copied (unreadable): {', '.join(space.skipped)}", file=sys.stderr)
         if args.keep:

@@ -45,7 +45,7 @@ The places where judgment went in. At most seven.
 
 ## Review
 
-<Rounds held, reviewer CLI and model, findings fixed, findings rejected with the evidence, lows left as follow-ups.>
+<Rounds held, reviewer CLI, model and effort, findings fixed, findings rejected with the evidence, lows left as follow-ups.>
 
 ## Open
 

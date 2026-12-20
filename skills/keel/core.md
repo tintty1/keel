@@ -8,7 +8,7 @@ State the size of build, fix and refactor work, and why, in your first message. 
 
 - **Small**: under about 200 changed lines, a few files, nothing a user or another system depends on yet. Build, verify, done. No brief.
 - **Medium**: a feature or fix across several files, still cheap to revert. A brief and one checkpoint.
-- **Risky**: money, auth or permissions, data migrations or deletes, jobs and retries, concurrency, a public API or file format. A brief, and a second reviewer on another vendor in review round 1. Meeting one of these halfway through medium work makes it risky.
+- **Risky**: money, auth or permissions, data migrations or deletes, jobs and retries, concurrency, a public API or file format. A brief, and a second fresh reviewer in review round 1, at max effort and aimed at the risk the brief names. Meeting one of these halfway through medium work makes it risky.
 
 ## Decide or ask
 
@@ -50,7 +50,7 @@ State the bar: the proof that is enough for this task. Workers add no checks, te
 Keep the roles independent:
 
 - The verifier never wrote the code it checks.
-- The reviewer runs on another vendor through `scripts/second_opinion.py`. If no other CLI works, use a fresh subagent on a different model, working only in a copy made by `second_opinion.py --prepare`. If that is impossible too, use a fresh subagent and say so in the handoff.
+- The reviewer is a fresh agent that shares none of your context: `scripts/second_opinion.py` runs Claude Code at high effort in a throwaway copy. If that cannot run, use a fresh subagent on the same or a stronger model, at high effort where the harness lets you set it, working only in a copy made by `second_opinion.py --prepare`. If that is impossible too, use a fresh subagent and say so in the handoff. Another vendor's CLI (`--cli codex`, `gemini` or `opencode`) runs only when the owner asks for it.
 - Without subagents, play builder and cleaner yourself, and run the verifier and reviewer through `second_opinion.py --role verifier` and `--role reviewer` so they start from a fresh context. Commit any `VERIFY.md` the verifier's report carries.
 
 Run agents in parallel only on disjoint files, each in its own git worktree. `.keel/` stays in the main checkout, so give them its absolute path.

@@ -10,7 +10,7 @@ You can't review thousands of generated lines, so keel changes what you review:
 |---|---|
 | A long plan full of choices you can't judge | A one-screen **brief**: the goal in the agent's words, 3–7 "done means" examples you can judge without code, one of them what must not change, and only the decisions that need you, each explained in plain words with a recommendation |
 | The whole diff | A **handoff**: proof that each example passes on the real app or CLI, the one fact the change is safe because of, proven by a run, the few `path:line` spots where judgment went in, and what was decided for you |
-| Review loops that never end | Findings from another vendor's model, each with a command that reproduces it. Round 2 only checks the fixes, and lows become follow-ups |
+| Review loops that never end | Findings from a fresh agent that shares none of the builder's context, each with a command that reproduces it. Round 2 only checks the fixes, and lows become follow-ups |
 
 The rest:
 
@@ -46,7 +46,7 @@ skills/keel/
   scripts/        second_opinion.py, comment_check.py, size_check.py, cochange.py, knockout.py
 ```
 
-A build loads its skill, `core.md`, `code.md`, the two templates and keel-review: about 4,500 words. Each agent it starts reads only its role and `code.md`.
+A build loads its skill, `core.md`, `code.md`, the two templates and keel-review: about 4,600 words. Each agent it starts reads only its role and `code.md`.
 
 ## Install
 
@@ -63,22 +63,23 @@ It only creates symlinks, and never replaces a file or link it did not make.
 
 ## The second opinion
 
-`second_opinion.py` runs the reviewer (or a brainstorm partner) on another vendor's CLI. It runs in a throwaway clone with no remote, holding your uncommitted and untracked work as one snapshot commit. The reviewer can run, edit, stash or commit anything there without touching your repository. Ignored files such as `.env` are not copied. Each CLI runs with browser opening turned off, so a missing login fails instead of opening a sign-in page. `--no-repo` runs it in an empty folder, for brainstorming before a repo exists. `--prepare` only makes the copy and prints its path, for a subagent reviewer to work in. Otherwise the first line of output is `copy made`, after which your repository is free to change while the reviewer works.
+`second_opinion.py` runs the reviewer (or a brainstorm partner) as a fresh agent that shares none of the caller's context: Claude Code (`claude -p`) at high effort, so a Claude subscription is all it needs. It runs in a throwaway clone with no remote, holding your uncommitted and untracked work as one snapshot commit. The reviewer can run, edit, stash or commit anything there without touching your repository. Ignored files such as `.env` are not copied. Each CLI runs with browser opening turned off, so a missing login fails instead of opening a sign-in page. `--no-repo` runs it in an empty folder, for brainstorming before a repo exists. `--prepare` only makes the copy and prints its path, for a subagent reviewer to work in. Otherwise the first line of output is `copy made`, after which your repository is free to change while the reviewer works.
 
 ```bash
 python3 skills/keel/scripts/second_opinion.py --role reviewer \
-  --prompt .keel/x/review/r1-prompt.md --out .keel/x/review/r1.md --not claude
+  --prompt .keel/x/review/r1-prompt.md --out .keel/x/review/r1.md
 ```
 
-It picks the first CLI that is installed and not excluded, in this order: codex, gemini, claude, opencode. To use something else, set a command that reads the prompt on stdin and prints the answer:
+Pick the model and effort per run with `--model` (`opus`, `fable`, `sonnet` or a full name) and `--effort` (`low`, `medium`, `high`, `xhigh`, `max`), or once in your shell:
 
 ```bash
-export KEEL_SECOND_OPINION_CMD="claude -p --model <a different model> --allowedTools Bash Read Grep Glob"
+export KEEL_SECOND_OPINION_MODEL=opus      # default: the CLI's own default model
+export KEEL_SECOND_OPINION_EFFORT=xhigh    # default: high
 ```
 
-`--not` does not apply to a custom command, so set one that is not your own model.
+Risky work gets a second reviewer at `--effort max`. Another vendor's CLI runs only when you ask for it: `--cli codex`, `--cli gemini` or `--cli opencode`. Anything else works as a command that reads the prompt on stdin and prints the answer, set with `--cmd` or `KEEL_SECOND_OPINION_CMD`.
 
-Each CLI must be logged in for non-interactive use. A failed run's answer file holds the end of the CLI's log.
+The CLI must be logged in for non-interactive use. A failed run's answer file holds the end of the CLI's log.
 
 ## Comments
 
