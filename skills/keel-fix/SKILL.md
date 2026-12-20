@@ -39,4 +39,4 @@ Search for the same pattern elsewhere. Fix the instances that share this root ca
 
 ## Report
 
-What was broken, the root cause with its evidence, the fix, the repro output before and after (pasted), where else the pattern lives, and Debt: every workaround with its real fix, or "None."
+What was broken, the root cause with its evidence, the fix, the one fact the fix is safe because of with the run that proves it, the repro output before and after (pasted), where else the pattern lives, and Debt: every workaround with its real fix, or "None."

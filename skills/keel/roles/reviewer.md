@@ -32,6 +32,10 @@ Severity, judged against what the change is for:
 - **medium**: wrong in a real but less common case,
 - **low**: everything else.
 
+## The one fact
+
+Most changes that look risky are safe because of one fact, such as "this only drops cache entries that are already dead". Name it and prove it with a run against the real code, such as a script that imports the library the app ships and calls the exact function. Say how far the proof got: said, pointed at the line, walked the failure step by step, ran it, or reproduced it in the app. Spend your time here before a long list of maybes. A fact that turns out false is a finding.
+
 ## Reader issues
 
 List separately, one line each with `path:line`: comments that narrate code, cite a plan, spec, ticket or step, or tell history; dead or commented-out code; wrappers with one caller; abstractions the change does not need; business logic that constructs or imports a boundary itself (a database or HTTP client, an SDK, the clock, the environment) instead of receiving it; business logic in a controller, UI or repository; a lifecycle kept as several booleans; a public setter on a field that holds state; an error logged at more than one layer; workarounds (a special case for one caller, a flag keeping old and new side by side, copied logic, catch and carry on, a sleep or retry around a race, a silenced type error); a file the change pushed past about 1000 lines with a new, unrelated job.
@@ -41,6 +45,9 @@ List separately, one line each with `path:line`: comments that narrate code, cit
 Use exactly this format. "No findings" is a good answer.
 
 ```
+## Safe because
+<the one fact>. Proof: <said, pointed, walked, ran or reproduced>. Run: <command, when you ran it>
+
 ## Findings
 ### F1 [high] <title>
 Where: path:line

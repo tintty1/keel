@@ -18,6 +18,8 @@ The owner reads this instead of the whole diff: what works, how it was proven, a
 
 Seen failing first: <which checks, and how: on the base commit, or with the feature switched off>.
 
+Safe because: <the one fact the change relies on>. Proof: <said, pointed, walked, ran or reproduced>: `<command>`.
+
 ## Read these
 
 The places where judgment went in. At most seven.
