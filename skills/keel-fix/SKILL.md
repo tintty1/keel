@@ -37,7 +37,7 @@ Before applying a risky fix (a backfill, a data migration, a delete), send the o
 
 ## 5. Look around
 
-Search for the same pattern elsewhere. Fix the instances that share this root cause, or list them. Run the repo's checks. For a medium or risky fix, a verifier (`../keel/roles/verifier.md`) confirms the repro flip on the real surface, then run keel-review on the diff.
+Search for the same pattern elsewhere. Fix the instances that share this root cause, or list them. When finding the cause took a long dig, propose under Open the cheap, always-on signal (a log line, a metric, an assertion) that would have shown it at first look. Run the repo's checks. For a medium or risky fix, a verifier (`../keel/roles/verifier.md`) confirms the repro flip on the real surface, then run keel-review on the diff.
 
 ## Report
 

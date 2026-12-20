@@ -63,6 +63,12 @@ After two failed fixes for the same symptom, stop. Write down the premise both s
 
 A slice that fails its verifier twice, or comes back `blocked`, stops the same way. `blocked` never counts as a pass.
 
+## The second time
+
+When the owner or a reviewer catches the same kind of mistake a second time, fix the kind, not only this instance. It is the second time when the owner says so, when a finding breaks a rule already written in the repo's AGENTS.md or CLAUDE.md, or when the same finding comes back in a later round.
+
+Fix it at the highest level that works: remove the wrong way, or hide it so the wrong import fails; then a type; then a lint or check whose error names the right way; then a test. A written rule comes last, for judgment calls only, because nothing fails when an agent skips it. Show the new check failing on the real past mistake, and add a row to the rule table in AGENTS.md or CLAUDE.md, starting one if there is none: the rule, and what enforces it. A small fix (a lint rule, a type, a test) goes in its own commit. A larger one goes under Open with the evidence.
+
 ## Workflow files
 
 Briefs, notes, evidence and handoffs go in `.keel/<slug>/` at the repo root, never in the code. Add `.keel/` to `.git/info/exclude` unless the owner wants them committed. Plan words (slice and done-means numbers, decision ids) stay in these files, commit messages and PR bodies, never in code, comments, test names or identifiers. `VERIFY.md` is the one workflow file committed to the repo, and it holds no plan words.

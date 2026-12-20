@@ -20,6 +20,7 @@ The rest:
 - **Spikes, not questions.** When something can be settled by a run (how a library behaves, which of two approaches works), the agent tries it in up to three runs instead of asking you. It names the decision first, writes down what it expects, and logs a guess it could not settle.
 - **Clean code.** No comments that narrate code, tell history, or cite the plan, a spec or a step. A cleaner pass removes them, and `comment_check.py` finds them. Plan ids live in `.keel/`, commits and PRs, never in code.
 - **Refactor instead of routing around.** "Small" means the least code to read afterwards, not the fewest changed lines. When the code fights the change, it gets refactored first in its own commit. A workaround is allowed only for a cause outside the repo or too big for the change, and it is listed under Debt in the handoff. A file near 1000 lines gets no new job, and `size_check.py` lists the files a change grew past that.
+- **The second time, a check.** A mistake caught twice is fixed where it cannot recur: the wrong way removed, a type, or a lint whose error names the right way, seen failing on the past mistake and listed in the repo's rule table. A written rule is the last resort.
 - **Ceremony scales with undo cost.** Small changes skip the brief. Risky ones (money, auth, migrations, concurrency, public APIs) get two reviewers.
 
 ## Skills
