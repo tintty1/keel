@@ -14,7 +14,7 @@ You can't review thousands of generated lines, so keel changes what you review:
 
 The rest:
 
-- **One checkpoint.** You approve the brief, and the agents run to the end. Anything reversible gets decided and logged, never asked mid-run.
+- **One checkpoint.** You approve the brief, and the agents run to the end. Anything reversible gets decided and logged, never asked mid-run. Medium work skips even that stop when your prompt already says what done means and how to prove it, or when you say not to stop.
 - **Proof, not reports.** The agent that verifies never wrote the code. Each check is seen failing once, on the base commit or with the feature off.
 - **A recipe for the app.** Each repo gets a committed `VERIFY.md`: how to launch the app, tell it is ready, drive it as a user, capture evidence and clean up. The first verifier that gets the app running writes it, and later ones start in one step. Each feature's own check stays in its brief.
 - **Spikes, not questions.** When something can be settled by a run (how a library behaves, which of two approaches works), the agent tries it in up to three runs instead of asking you. It names the decision first, writes down what it expects, and logs a guess it could not settle.

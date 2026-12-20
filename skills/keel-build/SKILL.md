@@ -22,6 +22,8 @@ Size the work (core.md). If keel-think already wrote `.keel/<slug>/brief.md`, st
 
 Send the whole brief and wait for the owner's go. This is the only stop. Apply their edits to Done means word for word.
 
+Medium work does not wait in two cases. The owner's message already gives the goal, a done check and the proof they want, and no decision passes the ask test (core.md, Decide or ask). Or the owner says not to stop, and each decision that passes the ask test is taken the way cheapest to undo and listed under Open. Either way, write the brief from their words, send its In my words and Done means, and start. Risky work always waits for the go.
+
 ## 3. Build in slices
 
 Make the branch and record the base (core.md, Branch and base). A slice is at most about 400 changed lines, so split bigger ones. Slice 1 is a thin end-to-end path through the least known part. In a new project it also adds one command each to run the app, run the tests and check the main flow, written in the README, and its verifier writes `VERIFY.md` from them.
