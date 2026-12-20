@@ -15,7 +15,7 @@ Two lines: what happens, what should happen, where. Size it (core.md) and work o
 
 ## 2. Reproduce
 
-Reproduce it yourself on the real surface (the app, the CLI, the request the user made), then shrink it to the smallest repeatable repro. That is the proof: a failing test in the repo's own suite when there is a cheap test path, else a script under `.keel/<slug>/`. For a slow path, the repro is a baseline, the median of at least five runs on the same build and data. For a security hole, it is the input that gets through.
+Reproduce it yourself on the real surface (the app, the CLI, the request the user made), following `VERIFY.md` when the repo has one, then shrink it to the smallest repeatable repro. That is the proof: a failing test in the repo's own suite when there is a cheap test path, else a script under `.keel/<slug>/`. For a slow path, the repro is a baseline, the median of at least five runs on the same build and data. For a security hole, it is the input that gets through.
 
 If it will not reproduce, tighten the conditions, add logging, or build the input it needs. Only then ask the owner, saying exactly what is missing.
 

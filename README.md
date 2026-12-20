@@ -16,6 +16,7 @@ The rest:
 
 - **One checkpoint.** You approve the brief, and the agents run to the end. Anything reversible gets decided and logged, never asked mid-run.
 - **Proof, not reports.** The agent that verifies never wrote the code. Each check is seen failing once, on the base commit or with the feature off.
+- **A recipe for the app.** Each repo gets a committed `VERIFY.md`: how to launch the app, tell it is ready, drive it as a user, capture evidence and clean up. The first verifier that gets the app running writes it, and later ones start in one step. Each feature's own check stays in its brief.
 - **Spikes, not questions.** When something can be settled by a run (how a library behaves, which of two approaches works), the agent tries it in up to three runs instead of asking you. It names the decision first, writes down what it expects, and logs a guess it could not settle.
 - **Clean code.** No comments that narrate code, tell history, or cite the plan, a spec or a step. A cleaner pass removes them, and `comment_check.py` finds them. Plan ids live in `.keel/`, commits and PRs, never in code.
 - **Refactor instead of routing around.** "Small" means the least code to read afterwards, not the fewest changed lines. When the code fights the change, it gets refactored first in its own commit. A workaround is allowed only for a cause outside the repo or too big for the change, and it is listed under Debt in the handoff. A file near 1000 lines gets no new job, and `size_check.py` lists the files a change grew past that.
@@ -39,6 +40,7 @@ skills/keel/
   code.md         the bar for code
   brief.md        brief template
   handoff.md      handoff template
+  verify.md       template for VERIFY.md, the app's verify recipe
   roles/          builder, verifier, reviewer, cleaner
   scripts/        second_opinion.py, comment_check.py, size_check.py, cochange.py, knockout.py
 ```

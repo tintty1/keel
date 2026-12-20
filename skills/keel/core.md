@@ -49,7 +49,7 @@ Keep the roles independent:
 
 - The verifier never wrote the code it checks.
 - The reviewer runs on another vendor through `scripts/second_opinion.py`. If no other CLI works, use a fresh subagent on a different model, working only in a copy made by `second_opinion.py --prepare`. If that is impossible too, use a fresh subagent and say so in the handoff.
-- Without subagents, play builder and cleaner yourself, and run the verifier and reviewer through `second_opinion.py --role verifier` and `--role reviewer` so they start from a fresh context.
+- Without subagents, play builder and cleaner yourself, and run the verifier and reviewer through `second_opinion.py --role verifier` and `--role reviewer` so they start from a fresh context. Commit any `VERIFY.md` the verifier's report carries.
 
 Run agents in parallel only on disjoint files, each in its own git worktree. `.keel/` stays in the main checkout, so give them its absolute path.
 
@@ -63,7 +63,7 @@ A slice that fails its verifier twice, or comes back `blocked`, stops the same w
 
 ## Workflow files
 
-Briefs, notes, evidence and handoffs go in `.keel/<slug>/` at the repo root, never in the code. Add `.keel/` to `.git/info/exclude` unless the owner wants them committed. Plan words (slice and done-means numbers, decision ids) stay in these files, commit messages and PR bodies, never in code, comments, test names or identifiers.
+Briefs, notes, evidence and handoffs go in `.keel/<slug>/` at the repo root, never in the code. Add `.keel/` to `.git/info/exclude` unless the owner wants them committed. Plan words (slice and done-means numbers, decision ids) stay in these files, commit messages and PR bodies, never in code, comments, test names or identifiers. `VERIFY.md` is the one workflow file committed to the repo, and it holds no plan words.
 
 ## Writing to the owner
 

@@ -28,6 +28,7 @@ Open that skill's `SKILL.md` in the sibling folder (such as `../keel-build/SKILL
 - `code.md`: the bar for code. Read it before writing or reviewing code.
 - `brief.md`: the one-screen brief the owner approves before a build.
 - `handoff.md`: what the owner gets at the end, with a map of what to read.
+- `verify.md`: the template for `VERIFY.md`, the committed recipe a verifier follows to launch and drive the owner's app.
 - `roles/`: briefs for the builder, verifier, reviewer and cleaner agents.
 - `scripts/second_opinion.py`: runs a prompt on another vendor's CLI in a throwaway clone of the repo.
 - `scripts/comment_check.py`: lists the comments a diff adds and flags those that cite the plan or narrate history.

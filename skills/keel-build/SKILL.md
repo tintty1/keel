@@ -24,7 +24,7 @@ Send the whole brief and wait for the owner's go. This is the only stop. Apply t
 
 ## 3. Build in slices
 
-Make the branch and record the base (core.md, Branch and base). A slice is at most about 400 changed lines, so split bigger ones. Slice 1 is a thin end-to-end path through the least known part. In a new project it also adds one command each to run the app, run the tests and check the main flow, written in the README.
+Make the branch and record the base (core.md, Branch and base). A slice is at most about 400 changed lines, so split bigger ones. Slice 1 is a thin end-to-end path through the least known part. In a new project it also adds one command each to run the app, run the tests and check the main flow, written in the README, and its verifier writes `VERIFY.md` from them.
 
 For each slice:
 
