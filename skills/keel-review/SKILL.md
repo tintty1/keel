@@ -26,7 +26,7 @@ In a keel build or fix, commit before each round so the next round can diff from
    It can take many minutes. Run it in the background when the harness can, else set `--timeout` below your shell's time limit. A shell that killed the command is not a reviewer failure.
 
    The script prepends `roles/reviewer.md` and runs the reviewer in a throwaway clone that includes uncommitted and untracked files. The answer's header line names the CLI and its exit code. When a CLI fails (login, quota, timeout), the answer holds the end of its log. Rerun with that CLI added to `--not`. For risky work, also run a second vendor, or a fresh subagent on a different model when only one other CLI works. With no other CLI working, follow core.md, Delegate.
-4. **Triage** every finding yourself by rerunning its `Run:` command. Accept it when the output shows a failure that breaks the intent. Reject it with the output that disproves it, and for a high, paste both outputs in the handoff. A finding without a run is a question to answer or drop. An answer whose Could not run section covers the change is not a review. Fix the setup (dependencies, a test command in the prompt) and rerun. Rerun the Safe because command too: the fact and how far its proof got go in the handoff.
+4. **Triage** every finding yourself by rerunning its `Run:` command. Accept it when the output shows a failure that breaks the intent. A failure the base branch already has is a follow-up, not a fix, unless the change copies it or newly reaches it: run the command on the base to tell. Reject it with the output that disproves it, and for a high, paste both outputs in the handoff. A finding without a run is a question to answer or drop. An answer whose Could not run section covers the change is not a review. Fix the setup (dependencies, a test command in the prompt) and rerun. Rerun the Safe because command too: the fact and how far its proof got go in the handoff.
 5. **Fix** accepted findings, each with its run flipping to pass. Give fixes beyond a few lines to a builder, and the reader issues you agree with to a cleaner.
 
 ## Round 2: only the fixes
@@ -48,7 +48,7 @@ Read-only. Make a separate worktree (`git worktree add ../review-<pr>`) and chec
 
 - a verdict: merge, merge after fixes, or rethink,
 - the one fact it is safe because of, and how far its proof got,
-- must-fix findings, each with its run,
+- must-fix findings, each with its run, and none the base branch already has unless the PR copies it or newly reaches it,
 - up to three questions and up to three nits,
 - what you checked that held.
 
