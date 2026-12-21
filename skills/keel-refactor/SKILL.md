@@ -1,6 +1,7 @@
 ---
 name: keel-refactor
-description: Use when the owner types /keel-refactor, or asks to restructure code without changing behavior: split a huge file, untangle a module, remove duplication, replace a workaround with a real fix, delete an old API. Pins behavior with tests first, moves in small commits that keep the tests green, migrates every caller and deletes the old path in the same change, and asks the owner before keeping a result that is not easier to read.
+description: >-
+  Use when the owner types /keel-refactor, or asks to restructure code without changing behavior: split a huge file, untangle a module, remove duplication, replace a workaround with a real fix, delete an old API. Pins behavior with tests first, moves in small commits that keep the tests green, migrates every caller and deletes the old path in the same change, and asks the owner before keeping a result that is not easier to read.
 ---
 
 # keel-refactor
