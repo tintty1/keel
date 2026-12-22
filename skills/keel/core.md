@@ -24,6 +24,10 @@ The owner may not know the field. Ask each decision in plain words, every term d
 
 When options differ in direction, rank correct and safe first, then the experience of the person using it (the end user of a product, the developer calling a library, API or CLI), then ease of building. Pick the better experience even when it costs more to build, and say so in the brief. Follow the product's existing patterns before inventing new ones.
 
+## Find code
+
+Before searching a codebase, read `search.md`: when to use semble, CodeGraph or grep, and how to get a CodeGraph index cheaply.
+
 ## Look for prior art
 
 Before inventing a solution to an unfamiliar or complex problem (a parser, sync and conflict resolution, scheduling, retries and rate limits, an auth flow, a file format, a tricky algorithm), find up to five trusted projects that solved it with `gh search repos`, `gh search code`, the package registry or the web. Trusted means widely used, maintained (recent releases, issues answered), tested, and under a license the repo can use.

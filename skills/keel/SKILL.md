@@ -26,6 +26,7 @@ Open that skill's `SKILL.md` in the sibling folder (such as `../keel-build/SKILL
 
 - `core.md`: sizing, deciding, asking, delegating, reporting. Every skill reads it first.
 - `code.md`: the bar for code. Read it before writing or reviewing code.
+- `search.md`: how to find code with semble, CodeGraph or grep.
 - `brief.md`: the one-screen brief the owner approves before a build.
 - `handoff.md`: what the owner gets at the end, with a map of what to read.
 - `verify.md`: the template for `VERIFY.md`, the committed recipe a verifier follows to launch and drive the owner's app.
@@ -34,4 +35,5 @@ Open that skill's `SKILL.md` in the sibling folder (such as `../keel-build/SKILL
 - `scripts/comment_check.py`: lists the comments a diff adds and flags those that cite the plan or narrate history.
 - `scripts/size_check.py`: lists the files a change grew past a healthy size.
 - `scripts/cochange.py`: lists the files that change in the same commits as one file.
+- `scripts/codegraph_sync.py`: gives a worktree a CodeGraph index by copying the main or master worktree's and syncing it.
 - `scripts/knockout.py`: deletes or replaces lines in a throwaway copy and runs a check, to see what depends on them.

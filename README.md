@@ -39,14 +39,16 @@ The rest:
 skills/keel/
   core.md         sizing, decide-or-ask, delegation, claims, writing to you
   code.md         the bar for code
+  search.md       when to use semble, CodeGraph or grep
   brief.md        brief template
   handoff.md      handoff template
   verify.md       template for VERIFY.md, the app's verify recipe
   roles/          builder, verifier, reviewer, cleaner
-  scripts/        second_opinion.py, comment_check.py, size_check.py, cochange.py, knockout.py
+  scripts/        second_opinion.py, comment_check.py, size_check.py, cochange.py, knockout.py,
+                  codegraph_sync.py
 ```
 
-A build loads its skill, `core.md`, `code.md`, the two templates and keel-review: about 4,600 words. Each agent it starts reads only its role and `code.md`.
+A build loads its skill, `core.md`, `code.md`, `search.md`, the two templates and keel-review: about 4,900 words. Each agent it starts reads only its role and `code.md`, plus `search.md` for a builder.
 
 ## Install
 
@@ -117,6 +119,16 @@ The knockout runs the check as is, then with the lines removed, in a copy of the
 - Exit 3: no evidence. The check passes even with the file broken: an editable install, a workspace link, an absolute path or `| tail` hid it.
 
 `node_modules` is rebuilt in the copy as links to your packages, so an install or clean in the check cannot touch yours. Virtualenvs are not copied: use `uv run pytest` or a check that installs first. Replace a whole block body with a no-op instead of deleting it, or the syntax error turns every check red. Both scripts need git; knockout needs a POSIX shell.
+
+## Finding code
+
+Agents use [semble](https://github.com/MinishLab/semble) (search by meaning) and CodeGraph (who calls what) when they are installed, and grep when they are not. `search.md` says which to use when. Neither is required.
+
+```bash
+python3 skills/keel/scripts/codegraph_sync.py    # run inside a worktree
+```
+
+CodeGraph needs an index per worktree. The script copies the one from the worktree on `main` or `master` (else the repo's main worktree) and syncs the files that differ. When it fails or finds no index to copy, the agent can build one with `codegraph init`, which is slower and takes more memory. An index in your main worktree avoids that. Syncs of one repo run one at a time to save memory, and the copy stays out of `git status`.
 
 ## Tests
 
